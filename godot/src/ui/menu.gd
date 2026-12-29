@@ -56,6 +56,8 @@ var _came := ""
 ## Whether a gamepad was used last, so its buttons are the ones to name.
 var _pad := false
 var _scroll: ScrollContainer
+## The question that covers the open screen, or empty: { words, does, row, top }.
+var _asked := {}
 var _drawing := false
 
 
@@ -127,6 +129,7 @@ func open(to: String, row := "") -> void:
 		_came = _focused()
 	if to in ["main", "pause"]:
 		_home = to
+	_asked = {}
 	screen = to
 	visible = true
 	_keys.cancel_catch()
@@ -137,6 +140,7 @@ func open(to: String, row := "") -> void:
 
 func close() -> void:
 	_seen()
+	_asked = {}
 	screen = ""
 	visible = false
 	_keys.cancel_catch()
@@ -148,12 +152,47 @@ func _seen() -> void:
 		_save.fresh.clear()
 
 
-## One step back; from the pause menu, on with the drive.
+## One step back; from a question, without doing it; from the pause menu, on with the drive.
 func back() -> void:
-	if screen == "pause":
+	if _asked:
+		_unask()
+	elif screen == "pause":
 		resume_asked.emit()
 	elif screen != "main":
 		open(_home, _came)
+
+
+## Asks before something is lost, in the words of `ask` in ui_strings.json. The safe answer has the focus.
+func _ask(about: String, called: String, does: Callable) -> void:
+	_asked = { words = _t.ask[about], called = called, does = does, row = _focused(), top = _scroll.scroll_vertical if _scroll else 0 }
+	_redraw(true)
+
+
+## Shows the screen under the question again, as it was.
+func _unask() -> void:
+	var was := _asked
+	_asked = {}
+	_redraw(true, was.row)
+	if _scroll:
+		_scroll.set_deferred("scroll_vertical", was.top)
+
+
+func _draw_question() -> void:
+	_column.add_child(_wrapped(_asked.words[1].format({ name = _asked.called }), 26, Look.CREAM))
+	_column.add_child(_button(_asked.words[3], back, "no"))
+	_column.add_child(_button(_asked.words[2], func() -> void:
+		var does: Callable = _asked.does
+		_unask()
+		does.call(), "yes"))
+
+
+## Does what ends the event under way, but asks first if one is.
+func _end_run(does: Callable, about := "leave") -> void:
+	var c := _drive.chosen
+	if c and c.running:
+		_ask(about, c.name, does)
+	else:
+		does.call()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -211,10 +250,13 @@ func _redraw(fresh := false, row := "") -> void:
 	if soon:
 		var more: Array = _t.more[soon.need]
 		_tally.text += "\n%s: %s (%s), %s" % [_t.next_unlock, soon.item.name, _t[soon.part], more[0] if soon.missing == 1 else more[1] % soon.missing]
-	var title := Look.label({ main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), 64, Look.CREAM, 700)
+	var title := Look.label(_asked.words[0] if _asked else { main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), 64, Look.CREAM, 700)
 	title.add_theme_font_override("font", Look.leaning())
 	_column.add_child(title)
-	call("_draw_" + screen)
+	if _asked:
+		_draw_question()
+	else:
+		call("_draw_" + screen)
 	_draw_foot()
 	# A new screen starts in its list, not on its tabs; with nothing to choose there, on the open tab.
 	var places: Array[Control] = [_column, _foot]
@@ -250,11 +292,11 @@ func _draw_foot() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size.x = 16.0
 		_foot.add_child(gap)
-	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" else _t.choose, 26))
+	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" and not _asked else _t.choose, 26))
 	if _turn.is_valid():
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, 26))
-	if screen != "main":
-		var b := _button(_t.resume if screen == "pause" else _t.back, back, "back")
+	if screen != "main" or _asked:
+		var b := _button(_t.resume if screen == "pause" and not _asked else _t.back, back, "back")
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _pad else "Esc"], b)
 		if held:
 			b.grab_focus()
@@ -267,18 +309,18 @@ func _draw_main() -> void:
 			from = l.name
 	_column.add_child(_big(_t.drive, func() -> void: drive_asked.emit(_save.spawn), from))
 	_links()
-	_column.add_child(_button(_t.exit, func() -> void: exit_asked.emit(), "exit"))
+	_column.add_child(_button(_t.exit, _ask.bind("exit", "", func() -> void: exit_asked.emit()), "exit"))
 
 
 func _draw_pause() -> void:
 	_column.add_child(_big(_t.resume, func() -> void: resume_asked.emit()))
 	var c := _drive.chosen
 	if c and (c.running or c.result):
-		_column.add_child(_noted(_button(_t.restart, func() -> void: challenge_asked.emit(c), "restart"), c.name))
+		_column.add_child(_noted(_button(_t.restart, _end_run.bind(func() -> void: challenge_asked.emit(c), "restart"), "restart"), c.name))
 	else:
 		c = null
 	_links()
-	_column.add_child(_button(_t.quit, open.bind("main"), "quit"))
+	_column.add_child(_button(_t.quit, _end_run.bind(open.bind("main")), "quit"))
 	for row in _column.find_children("*", "Button", false, false):
 		if c:
 			_explain(row, c.name, _t.kinds[c.kind], "", _so_far.bind(c))
@@ -307,7 +349,8 @@ func _so_far(rows: Control, c: Challenge) -> void:
 
 func _links() -> void:
 	for to: String in ["challenges", "places", "garage", "settings"]:
-		_column.add_child(_button(_t[to], open.bind(to), to))
+		# The garage takes the car off the road.
+		_column.add_child(_button(_t[to], _end_run.bind(open.bind(to)) if to == "garage" else open.bind(to), to))
 
 
 func _progress() -> Dictionary:
@@ -322,7 +365,7 @@ func _draw_places() -> void:
 	var list := _list()
 	for l: Dictionary in _landmarks:
 		var known: bool = l.id in _save.found or l.id == "garage"
-		var b := _button(l.name if known else _t.undiscovered, func() -> void: drive_asked.emit(l.id), l.id)
+		var b := _button(l.name if known else _t.undiscovered, _end_run.bind(func() -> void: drive_asked.emit(l.id)), l.id)
 		b.disabled = not known or not l.has("start")
 		list.add_child(b)
 
@@ -356,14 +399,14 @@ func _draw_settings() -> void:
 
 
 func _defaults(section: String, more := Callable()) -> Button:
-	return _button(_t.defaults, func() -> void:
+	return _button(_t.defaults, _ask.bind("defaults", _t.sections[section], func() -> void:
 		var usual := Settings.read()
 		for s: Dictionary in Settings.sections()[section]:
 			_save.settings[s.id] = usual[s.id]
 		if more.is_valid():
 			more.call()
 		settings_changed.emit()
-		_redraw(), "defaults")
+		_redraw()), "defaults")
 
 
 func _setting(list: Control, s: Dictionary) -> void:
@@ -446,10 +489,15 @@ func _draw_garage() -> void:
 func _draw_tuning() -> void:
 	var data := Setup.data()
 	var list := _list()
-	var use := func(setup: Dictionary) -> void:
+	var put := func(setup: Dictionary) -> void:
 		_save.setup = setup.duplicate()
 		setup_changed.emit()
 		_redraw()
+	var use := func(setup: Dictionary) -> void:
+		if setup == _save.setup or _kept():
+			put.call(setup)
+		else:
+			_ask("unsaved", "", put.bind(setup))
 	list.add_child(_heading(_t.ready))
 	for p: Dictionary in data.presets:
 		var setup := Setup.read(p.values)
@@ -464,9 +512,9 @@ func _draw_tuning() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		line.add_child(b)
-		line.add_child(_button(_t.remove, func() -> void:
+		line.add_child(_button(_t.remove, _ask.bind("remove", own.name, func() -> void:
 			_save.setups.erase(own)
-			_redraw(), "remove." + own.name))
+			_redraw()), "remove." + own.name))
 		list.add_child(line)
 	list.add_child(_name_box())
 	for g: int in data.groups.size():
@@ -478,7 +526,13 @@ func _draw_tuning() -> void:
 					setup_changed.emit())
 				list.add_child(_row(k.name, what))
 				_explain(what, k.name, k.hint, shown(k.default, k.get("unit", ""), k.step))
-	list.add_child(_button(_t.defaults, use.bind(Setup.read()), "defaults"))
+	list.add_child(_button(_t.defaults, _ask.bind("defaults", _t.tuning, put.bind(Setup.read())), "defaults"))
+
+
+## Whether the present tuning can be had again: it is ready-made or saved.
+func _kept() -> bool:
+	return Setup.data().presets.any(func(p: Dictionary) -> bool: return Setup.read(p.values) == _save.setup) \
+			or _save.setups.any(func(s: Dictionary) -> bool: return s.setup == _save.setup)
 
 
 func _name_box() -> Control:
@@ -494,9 +548,12 @@ func _name_box() -> Control:
 		var same: Array = _save.setups.filter(func(s: Dictionary) -> bool: return s.name == is_called)
 		if is_called == "" or (full and same.is_empty()):
 			return
-		if same:
-			same[0].setup = _save.setup.duplicate()
-		else:
+		if same and same[0].setup != _save.setup:
+			_ask("replace", is_called, func() -> void:
+				same[0].setup = _save.setup.duplicate()
+				_redraw())
+			return
+		if same.is_empty():
 			_save.setups.append({ name = is_called, setup = _save.setup.duplicate() })
 		_redraw()
 	name_box.text_submitted.connect(func(_words: String) -> void: keep.call())
@@ -628,7 +685,7 @@ func _explain(what: Control, title: String, words: String, usual := "", more := 
 
 ## A challenge in the list: name, kind and the medal held. Its marks and records stand in the details.
 func _event(c: Challenge) -> Button:
-	var b := _button("", func() -> void: challenge_asked.emit(c), c.name)
+	var b := _button("", _end_run.bind(func() -> void: challenge_asked.emit(c)), c.name)
 	b.custom_minimum_size.y = 74.0
 	var line := HBoxContainer.new()
 	var words := VBoxContainer.new()

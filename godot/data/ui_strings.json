@@ -78,6 +78,15 @@
     "filters": { "": "All", "drift": "Drift", "chain": "Links", "hold": "Hold", "precision": "Clipping", "time": "Time" },
     "facts": { "length": "Length", "width": "Width", "corners": "Corners", "surface": "Surface", "across": "Across", "lasts": "Lasts" },
     "surfaces": { "asphalt": "Asphalt", "wet_asphalt": "Wet asphalt", "gravel": "Gravel", "grass": "Grass" },
+    "ask": {
+      "remove": ["Delete setup?", "\"{name}\" will be gone for good.", "Delete", "Keep it"],
+      "replace": ["Replace setup?", "You already have a setup called \"{name}\". Its old values will be lost.", "Replace", "Keep the old one"],
+      "unsaved": ["Drop your tuning?", "The present tuning is not saved. Save it under a name first if you want to keep it.", "Drop it", "Keep tuning"],
+      "defaults": ["Reset to defaults?", "Everything under {name} goes back to its standard value.", "Reset", "Keep my values"],
+      "restart": ["Restart event?", "This run of {name} will not count.", "Restart", "Go back"],
+      "leave": ["Leave event?", "This run of {name} will not count.", "Leave", "Go back"],
+      "exit": ["Exit game?", "Your progress is saved.", "Exit", "Stay"]
+    },
     "kinds": { "drift": "Drift score", "chain": "Linked drifts", "hold": "Longest slide", "precision": "Clip the orange rings while drifting", "time": "Time trial" }
   }
 }

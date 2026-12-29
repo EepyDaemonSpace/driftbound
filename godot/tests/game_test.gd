@@ -169,11 +169,121 @@ func test_the_pause_menu_restarts_the_event_under_way_and_shows_it() -> void:
 	await _tap("Down")
 	assert_str(_focused()).is_equal("restart")
 	await _tap("Enter")
+	await _steps(2)
+	assert_str(_focused()).is_equal("no")
+	await _tap("Escape")
+	assert_str(menu.screen).is_equal("pause")
+	assert_str(_focused()).is_equal("restart")
+	assert_float(c.progress).is_equal(100.0)
+	await _tap("Enter")
+	await _steps(2)
+	await _tap("Down")
+	await _tap("Enter")
 	assert_str(menu.screen).is_empty()
 	assert_bool(get_tree().paused).is_false()
 	assert_float(c.progress).is_equal(0.0)
 	var at := Vector2(_game.car.global_position.x, _game.car.global_position.z)
 	assert_float(at.distance_to(Vector2(c.route.run_up.x, c.route.run_up.z))).is_less(1.0)
+	_game.drive.chosen = null
+
+
+func test_nothing_is_lost_before_the_question_is_answered() -> void:
+	var menu := _game.menu
+	var save: Dictionary = menu._save
+	var kept := [save.setup, save.setups, save.settings.duplicate(), menu._looks, menu._section]
+	var press := func(id: String) -> void:
+		for b: Button in menu.find_children("*", "Button", true, false):
+			if b.get_meta("id", "") == id and not b.is_queued_for_deletion():
+				b.grab_focus()
+				b.pressed.emit()
+				return
+		fail("No button %s on %s" % [id, menu.screen])
+	var asks := func(id: String) -> void:
+		press.call(id)
+		assert_bool(menu._asked.is_empty()).override_failure_message("%s did not ask" % id).is_false()
+		assert_str(_focused()).is_equal("no")
+		assert_bool(menu._turn.is_valid()).is_false()
+	menu._looks = false
+	menu.open("garage")
+	var knob: String = Setup.data().knobs[0].id
+	var mine: Dictionary = Setup.read().duplicate()
+	mine[knob] = Setup.data().knobs[0].max
+	var preset: String = "preset." + Setup.data().presets[0].name
+	save.setups = [{ name = "W".repeat(Saves.NAME_MAX), setup = Setup.read() }]
+	save.setup = mine.duplicate()
+	menu._redraw()
+
+	# Unsaved tuning
+	asks.call(preset)
+	press.call("no")
+	assert_dict(save.setup).is_equal(mine)
+	assert_str(_focused()).is_equal(preset)
+	asks.call("defaults")
+	press.call("no")
+	assert_dict(save.setup).is_equal(mine)
+
+	# A name already in use
+	var box: LineEdit = menu.find_children("*", "LineEdit", true, false)[0]
+	box.text = save.setups[0].name
+	asks.call("save")
+	await get_tree().process_frame
+	assert_float(menu._frame.get_combined_minimum_size().x).is_less_equal(1920.0)
+	assert_dict(save.setups[0].setup).is_equal(Setup.read())
+	press.call("yes")
+	assert_dict(save.setups[0].setup).is_equal(mine)
+
+	# Saved now, so another may be tried without a question
+	press.call(preset)
+	assert_bool(menu._asked.is_empty()).is_true()
+	asks.call("remove." + save.setups[0].name)
+	press.call("no")
+	assert_int(save.setups.size()).is_equal(1)
+	asks.call("remove." + save.setups[0].name)
+	press.call("yes")
+	assert_array(save.setups).is_empty()
+
+	menu._section = "sound"
+	menu.open("settings")
+	save.settings.volume = 0.13
+	asks.call("defaults")
+	menu.back()
+	assert_float(save.settings.volume).is_equal(0.13)
+	asks.call("defaults")
+	press.call("yes")
+	assert_float(save.settings.volume).is_not_equal(0.13)
+
+	menu.open("main")
+	asks.call("exit")
+	menu.back()
+	assert_str(menu.screen).is_equal("main")
+	assert_str(_focused()).is_equal("exit")
+	save.setup = kept[0]
+	save.setups = kept[1]
+	save.settings.merge(kept[2], true)
+	menu._looks = kept[3]
+	menu._section = kept[4]
+	_game._apply_setup()
+	_game._apply_settings()
+
+
+func test_every_way_out_of_a_run_asks_first() -> void:
+	await _drive()
+	var menu := _game.menu
+	var c: Challenge = _game.drive.challenges[0]
+	for way: Array in [["pause", "quit"], ["pause", "garage"], ["places", "garage"], ["challenges", _game.drive.challenges[1].name]]:
+		_game.drive.start_challenge(c)
+		c.begin(_game.drive.scoring)
+		_game._open("pause")
+		menu.open(way[0])
+		for b: Button in menu._column.find_children("*", "Button", true, false):
+			if b.get_meta("id") == way[1]:
+				b.pressed.emit()
+				break
+		assert_bool(menu._asked.is_empty()).override_failure_message(str(way)).is_false()
+		assert_bool(c.running).is_true()
+		menu._column.find_children("*", "Button", false, false)[1].pressed.emit()
+		assert_bool(c.running).override_failure_message(str(way)).is_false()
+		await _drive()
 	_game.drive.chosen = null
 
 
