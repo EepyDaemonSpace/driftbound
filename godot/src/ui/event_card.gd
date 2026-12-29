@@ -7,6 +7,8 @@ const SIZE := Vector2(400, 176)
 const HEAD := 42.0
 const FROM := 28.0
 const TO := 376.0
+## Height of a line of small words.
+const LINE := 24.0
 
 var title := ""
 ## Small words at the right of the title.
@@ -18,7 +20,12 @@ var tier := ""
 var goal := ""
 var goal_small := ""
 var line := ""
-var hint := ""
+var hint := "":
+	set(words):
+		if words != hint:
+			hint = words
+			_hints = Look.lines(words, Look.SMALL, TO - FROM + 5.0)
+			size.y = SIZE.y + LINE * maxi(0, _hints.size() - 1)
 ## The marks in the challenge's own unit, bronze first.
 var marks: Array[String] = []
 ## The best medal held, which the four medals show.
@@ -28,6 +35,8 @@ var filled := 0.0
 ## How far the run has come, 0 to 1, or below 0 when there is none.
 var share := -1.0
 var solid := false
+
+var _hints := PackedStringArray()
 
 
 func _init() -> void:
@@ -67,13 +76,12 @@ static func left(c: Challenge, time: float) -> float:
 
 
 func _draw() -> void:
-	var high := SIZE.y if hint else SIZE.y - 28.0
+	var high := size.y if hint else SIZE.y - 28.0
 	draw_style_box(Look.solid() if solid else Look.slant(Look.INK), Rect2(0, 0, SIZE.x, high))
 	if not solid:
 		draw_style_box(Look.slant(Color(0, 0, 0, 0.35)), Rect2((high - HEAD) * Look.LEAN * 0.3, 0, SIZE.x, HEAD))
-	var side := Look.width(corner, 20)
-	Look.words(self, title, Vector2(FROM, 31), Look.fit(title, 26, TO - FROM - side - 16.0), Look.CREAM, 700)
-	Look.words(self, corner, Vector2(TO, 30), 20, Look.QUIET, 400, 1.0)
+	Look.words(self, title, Vector2(FROM, 31), Look.TEXT, Look.CREAM, 700)
+	Look.words(self, corner, Vector2(TO, 30), Look.SMALL, Look.QUIET, 400, 1.0)
 	# The way to the finish runs under the title.
 	if share >= 0.0:
 		var at := lerpf(FROM, TO, clampf(share, 0.0, 1.0))
@@ -84,27 +92,28 @@ func _draw() -> void:
 		_draw_run()
 	else:
 		_draw_marks()
-	Look.words(self, hint, Vector2(FROM - 5.0, SIZE.y - 12.0), Look.fit(hint, 20, TO - FROM), Look.QUIET)
+	for k in _hints.size():
+		Look.words(self, _hints[k], Vector2(FROM - 5.0, SIZE.y - 12.0 + LINE * k), Look.SMALL, Look.QUIET)
 
 
 func _draw_marks() -> void:
-	Look.words(self, line, Vector2(FROM, 68), 20, Look.CREAM)
+	Look.words(self, line, Vector2(FROM, 68), Look.SMALL, Look.CREAM)
 	for k in marks.size():
 		var name_of := Challenge.TIERS[k]
 		var x := FROM + (TO - FROM) * (k + 0.5) / 4.0 - 4.0
 		Look.medal(self, Vector2(x, 98), 21.0, name_of, Challenge.TIERS.find(held) >= k)
-		Look.words(self, marks[k], Vector2(x, 140), 20, Look.CREAM, 700, 0.5)
+		Look.words(self, marks[k], Vector2(x, 140), Look.SMALL, Look.CREAM, 700, 0.5)
 
 
 func _draw_run() -> void:
-	Look.words(self, value, Vector2(FROM, 104), 54, Look.CREAM, 700, 0.0, true)
+	Look.words(self, value, Vector2(FROM, 101), Look.BIG, Look.CREAM, 700, 0.0, true)
 	var right := TO
 	if tier:
 		Look.medal(self, Vector2(TO - 26.0, 82), 28.0, tier, true)
 		right -= 62.0
-	Look.words(self, goal_small, Vector2(right, 74), 20, Look.QUIET, 400, 1.0)
-	Look.words(self, goal, Vector2(right, 102), 26, Look.CREAM, 700, 1.0)
-	Look.words(self, line, Vector2(right, 90), 20, Look.CREAM, 400, 1.0)
+	Look.words(self, goal_small, Vector2(right, 74), Look.SMALL, Look.QUIET, 400, 1.0)
+	Look.words(self, goal, Vector2(right, 102), Look.TEXT, Look.CREAM, 700, 1.0)
+	Look.words(self, line, Vector2(right, 90), Look.SMALL, Look.CREAM, 400, 1.0)
 	var wide := (TO - FROM - 18.0) / 4.0
 	for k in 4:
 		var box := Rect2(FROM + k * (wide + 6.0), 122, wide, 9)

@@ -25,8 +25,8 @@ func _init() -> void:
 	size = Vector2(SIZE, SIZE)
 	custom_minimum_size = size
 	_haze.gradient = Gradient.new()
-	_haze.gradient.offsets = PackedFloat32Array([0.0, 0.8, 1.0])
-	_haze.gradient.colors = PackedColorArray([Color(Look.INK, 0.8), Color(Look.INK, 0.62), Color(Look.INK, 0.0)])
+	_haze.gradient.offsets = PackedFloat32Array([0.0, 0.9, 1.0])
+	_haze.gradient.colors = PackedColorArray([Look.INK, Look.INK, Color(Look.INK, 0.0)])
 	_haze.fill = GradientTexture2D.FILL_RADIAL
 	_haze.fill_from = Vector2(0.5, 0.5)
 	_haze.fill_to = Vector2(1.0, 0.5)
@@ -55,7 +55,7 @@ func _draw() -> void:
 			color = Color(Look.RED, 0.45) if share >= NOW else Color(1, 1, 1, 0.22)
 		draw_line(c + way * (r - 25.0), c + lean * (r - 5.0), color, 7.0, true)
 	Look.words(self, str(roundi(speed_kmh)), c + Vector2(-4, 26), 84, Look.CREAM, 700, 0.5, true)
-	Look.words(self, unit, c + Vector2(0, 50), 20, Look.QUIET, 400, 0.5)
+	Look.words(self, unit, c + Vector2(0, 50), Look.SMALL, Look.QUIET, 400, 0.5)
 	draw_style_box(Look.slant(Look.RED if late else Look.AMBER), Rect2(c.x - 26, c.y + 62, 52, 46))
-	Look.words(self, gear, c + Vector2(0, 98), 38, Look.DARK, 700, 0.5, true, false)
-	Look.words(self, mode, c + Vector2(40, 98), 20, Look.QUIET)
+	Look.words(self, gear, c + Vector2(0, 101), Look.BIG, Look.DARK, 700, 0.5, true, false)
+	Look.words(self, mode, c + Vector2(40, 98), Look.SMALL, Look.QUIET)

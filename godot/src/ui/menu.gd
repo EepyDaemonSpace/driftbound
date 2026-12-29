@@ -23,7 +23,6 @@ const WIDTH := 720.0
 const DETAILS := 540.0
 const EDGE := 80.0
 ## Dark enough for long texts over a bright sky.
-const BACK := Color(Look.INK, 0.92)
 
 ## The open screen: main, pause, places, challenges, garage or settings; empty while driving.
 var screen := ""
@@ -53,8 +52,8 @@ var _kind := ""
 var _frame := MarginContainer.new()
 var _back_panel := Control.new()
 var _column := VBoxContainer.new()
-var _tally := Look.label("", 26)
-var _trouble := Look.label("", 26, Look.RED, 700)
+var _tally := Look.label("", Look.TEXT)
+var _trouble := Look.label("", Look.TEXT, Look.RED_WORDS, 700)
 var _details := PanelContainer.new()
 var _foot := HBoxContainer.new()
 ## Goes that many tabs on; not valid on a screen without tabs.
@@ -106,17 +105,17 @@ func _init(save: Dictionary, input: PlayerInput, drive: Drive, landmarks: Array)
 	body.add_child(side)
 	var tally := PanelContainer.new()
 	tally.size_flags_horizontal = SIZE_SHRINK_END
-	tally.add_theme_stylebox_override("panel", Look.slant(BACK))
+	tally.add_theme_stylebox_override("panel", Look.slant(Look.PAGE))
 	tally.add_child(_tally)
 	side.add_child(tally)
 	var alarm := PanelContainer.new()
-	alarm.add_theme_stylebox_override("panel", Look.panel(BACK, 4, 28.0))
+	alarm.add_theme_stylebox_override("panel", Look.panel(Look.PAGE, 28.0))
 	_trouble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	alarm.add_child(_trouble)
 	alarm.visible = false
 	side.add_child(alarm)
 	_details.custom_minimum_size.x = DETAILS
-	_details.add_theme_stylebox_override("panel", Look.panel(BACK, 4, 28.0))
+	_details.add_theme_stylebox_override("panel", Look.panel(Look.PAGE, 28.0))
 	side.add_child(_details)
 	_foot.add_theme_constant_override("separation", 12)
 	rows.add_child(_foot)
@@ -138,7 +137,7 @@ func _side() -> float:
 func _draw_back() -> void:
 	var foot := _side() + WIDTH + 24.0
 	var head := foot + size.y * Look.LEAN * 0.6
-	_back_panel.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(head, 0), Vector2(foot, size.y), Vector2(0, size.y)]), BACK)
+	_back_panel.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(head, 0), Vector2(foot, size.y), Vector2(0, size.y)]), Look.PAGE)
 	_back_panel.draw_line(Vector2(head, 0), Vector2(foot, size.y), Look.AMBER, 5.0, true)
 
 
@@ -203,7 +202,7 @@ func _unask() -> void:
 
 
 func _draw_question() -> void:
-	_column.add_child(_wrapped(_asked.words[1].format({ name = _asked.called }), 26, Look.CREAM))
+	_column.add_child(_wrapped(_asked.words[1].format({ name = _asked.called }), Look.TEXT, Look.CREAM))
 	_column.add_child(_button(_asked.words[3], back, "no"))
 	_column.add_child(_button(_asked.words[2], func() -> void:
 		var does: Callable = _asked.does
@@ -289,7 +288,7 @@ func _redraw(fresh := false, row := "") -> void:
 	if soon:
 		var more: Array = _t.more[soon.need]
 		_tally.text += "\n%s: %s (%s), %s" % [_t.next_unlock, soon.item.name, _t[soon.part], more[0] if soon.missing == 1 else more[1] % soon.missing]
-	var title := Look.label(_asked.words[0] if _asked else { main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), 64, Look.CREAM, 700)
+	var title := Look.label(_asked.words[0] if _asked else { main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), Look.TITLE, Look.CREAM, 700)
 	title.add_theme_font_override("font", Look.leaning())
 	_column.add_child(title)
 	if _asked:
@@ -331,9 +330,9 @@ func _draw_foot() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size.x = 16.0
 		_foot.add_child(gap)
-	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _keys.on_pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" and not _asked else _t.choose, 26))
+	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _keys.on_pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" and not _asked else _t.choose, Look.TEXT))
 	if _turn.is_valid():
-		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _keys.on_pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, 26))
+		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _keys.on_pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, Look.TEXT))
 	if screen != "main" or _asked:
 		var b := _button(_t.resume if screen == "pause" and not _asked else _t.back, back, "back")
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _keys.on_pad else "Esc"], b)
@@ -346,18 +345,18 @@ func _draw_foot() -> void:
 		var cap := Look.cap(PlayerInput.PAD_NAMES[JOY_BUTTON_Y] if _keys.on_pad else PlayerInput.key_name("R"))
 		cap.size_flags_vertical = SIZE_SHRINK_CENTER
 		_undo_foot.add_child(cap)
-		_undo_foot.add_child(Look.label(_t.undo, 26))
+		_undo_foot.add_child(Look.label(_t.undo, Look.TEXT))
 		_foot.add_child(_undo_foot)
 	if screen == "garage" and not _asked:
 		var plate := PanelContainer.new() # it lies over the picture, not over the dark panel
 		plate.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
 		plate.mouse_filter = MOUSE_FILTER_IGNORE
-		plate.add_theme_stylebox_override("panel", Look.slant(BACK))
+		plate.add_theme_stylebox_override("panel", Look.slant(Look.PAGE))
 		var line := HBoxContainer.new()
 		var cap := Look.cap(_t.right_stick if _keys.on_pad else _t.drag)
 		cap.size_flags_vertical = SIZE_SHRINK_CENTER
 		line.add_child(cap)
-		line.add_child(Look.label(_t.turn, 26))
+		line.add_child(Look.label(_t.turn, Look.TEXT))
 		plate.add_child(line)
 		_foot.add_child(plate)
 
@@ -393,18 +392,18 @@ func _so_far(rows: Control, c: Challenge) -> void:
 	rows.add_child(RouteMap.new(c.route, c.share))
 	var line := HBoxContainer.new()
 	var score := c.score(_drive.scoring) if c.running else c.result.score
-	var value := Look.label(Rewards.result_text(c.kind, score, _all), 44, Look.CREAM, 700)
+	var value := Look.label(Rewards.result_text(c.kind, score, _all), Look.BIG, Look.CREAM, 700)
 	value.add_theme_font_override("font", Look.leaning())
 	value.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_child(value)
 	var tier := c.tier_for(score) if c.running and not c.low_wins else c.result.tier if c.result else ""
 	if tier:
-		line.add_child(Look.label(_all.zone[tier], 26))
+		line.add_child(Look.label(_all.zone[tier], Look.TEXT))
 		line.add_child(_medal(tier, true))
 	rows.add_child(line)
 	var best := Rewards.best_text(c, _all)
 	if best:
-		rows.add_child(_wrapped(best, 20))
+		rows.add_child(_wrapped(best, Look.SMALL))
 
 
 func _links() -> void:
@@ -516,9 +515,9 @@ func _draw_controls() -> void:
 	table.add_theme_constant_override("h_separation", 12)
 	table.add_theme_constant_override("v_separation", 8)
 	for head: String in ["", _t.keyboard, _t.gamepad]:
-		table.add_child(Look.label(head, 20, Look.QUIET))
+		table.add_child(Look.label(head, Look.SMALL, Look.QUIET))
 	for action: String in _keys.actions():
-		var words := Look.label(_all.actions[action], 26)
+		var words := Look.label(_all.actions[action], Look.TEXT)
 		words.size_flags_horizontal = SIZE_EXPAND_FILL
 		table.add_child(words)
 		for pad: bool in [false, true]:
@@ -595,7 +594,7 @@ func _draw_tuning() -> void:
 		var b := _choice(data.groups[g], g == _group, func() -> void:
 			_group = g
 			_redraw(), "group.%d" % g)
-		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_font_size_override("font_size", Look.SMALL)
 		b.custom_minimum_size.y = 44.0
 		groups.add_child(b)
 	# A dot on every group with a change in it.
@@ -673,7 +672,7 @@ func _draw_colors() -> void:
 			b.disabled = not open
 			if not open:
 				b.text += "\n%s %s" % [_t.need, ", ".join(i.needs.keys().map(func(k: String) -> String: return "%d %s" % [i.needs[k], _t.needs[k][int(i.needs[k] != 1)]]))]
-				b.add_theme_font_size_override("font_size", 20)
+				b.add_theme_font_size_override("font_size", Look.SMALL)
 			elif "%s.%s" % [part[0], i.id] in _save.fresh:
 				b.text += " · " + _t.new
 				b.add_theme_color_override("font_color", Look.AMBER)
@@ -705,7 +704,7 @@ func _button(words: String, does: Callable, id: String) -> Button:
 func _big(words: String, does: Callable, note := "") -> Button:
 	var b := _button(words, does, "first")
 	b.add_theme_font_override("font", Look.font(700))
-	b.add_theme_font_size_override("font_size", 32)
+	b.add_theme_font_size_override("font_size", Look.HEAD)
 	for state: Array in [["normal", 0.0], ["hover", 0.2]]:
 		b.add_theme_stylebox_override(state[0], Look.slant(Look.AMBER.lightened(state[1])))
 	for color: String in ["font_color", "font_hover_color", "font_focus_color"]:
@@ -715,7 +714,7 @@ func _big(words: String, does: Callable, note := "") -> Button:
 
 ## Puts smaller words at the right end of a button.
 func _noted(b: Button, note: String, color := Look.QUIET) -> Button:
-	var l := Look.label(note, 20, color)
+	var l := Look.label(note, Look.SMALL, color)
 	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	l.offset_right = -20.0
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -744,7 +743,7 @@ func _tabs(names: Array, ids: Array, now: Variant, pick: Callable) -> void:
 		_redraw(true)
 	for i in ids.size():
 		var b := _choice(names[i], ids[i] == now, go.bind(ids[i]), "tab.%s" % ids[i])
-		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_font_size_override("font_size", Look.SMALL)
 		b.custom_minimum_size.y = 44.0
 		line.add_child(b)
 	_column.add_child(line)
@@ -758,11 +757,11 @@ func _explain(what: Control, title: String, words: String, usual := "", more := 
 			_details.remove_child(old)
 			old.queue_free()
 		var rows := VBoxContainer.new()
-		rows.add_child(_wrapped(title, 32, Look.CREAM, 700))
+		rows.add_child(_wrapped(title, Look.HEAD, Look.CREAM, 700))
 		if words:
-			rows.add_child(_wrapped(words, 26, Look.CREAM))
+			rows.add_child(_wrapped(words, Look.TEXT, Look.CREAM))
 		if usual:
-			rows.add_child(Look.label("%s: %s" % [_t.standard, usual], 20, Look.QUIET))
+			rows.add_child(Look.label("%s: %s" % [_t.standard, usual], Look.SMALL, Look.QUIET))
 		if more.is_valid():
 			more.call(rows)
 		_details.add_child(rows)
@@ -783,11 +782,11 @@ func _event(c: Challenge) -> Button:
 	words.add_theme_constant_override("separation", -2)
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(Look.label(c.name, 26, Look.CREAM, 700))
-	words.add_child(Look.label(_t.kinds[c.kind], 20, Look.QUIET))
+	words.add_child(Look.label(c.name, Look.TEXT, Look.CREAM, 700))
+	words.add_child(Look.label(_t.kinds[c.kind], Look.SMALL, Look.QUIET))
 	line.add_child(words)
 	if c.medal:
-		line.add_child(Look.label(_all.zone[c.medal], 20, Look.QUIET))
+		line.add_child(Look.label(_all.zone[c.medal], Look.SMALL, Look.QUIET))
 		line.add_child(_medal(c.medal, true))
 	line.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	line.offset_left = 20.0
@@ -802,13 +801,13 @@ func _event(c: Challenge) -> Button:
 			var mark := HBoxContainer.new()
 			var won := Challenge.TIERS.find(c.medal) >= Challenge.TIERS.find(k)
 			mark.add_child(_medal(k, won))
-			var tier := Look.label(_all.zone[k], 26, Look.CREAM if won else Look.QUIET)
+			var tier := Look.label(_all.zone[k], Look.TEXT, Look.CREAM if won else Look.QUIET)
 			tier.size_flags_horizontal = SIZE_EXPAND_FILL
 			mark.add_child(tier)
-			mark.add_child(Look.label(Rewards.result_text(c.kind, c.tiers[k], { links = "", points = "" }).strip_edges(), 26, Look.CREAM, 700))
+			mark.add_child(Look.label(Rewards.result_text(c.kind, c.tiers[k], { links = "", points = "" }).strip_edges(), Look.TEXT, Look.CREAM, 700))
 			rows.add_child(mark)
 		var best := Rewards.best_text(c, _all)
-		rows.add_child(_wrapped(best if best else _all.zone.none, 20)))
+		rows.add_child(_wrapped(best if best else _all.zone.none, Look.SMALL)))
 	return b
 
 
@@ -823,8 +822,8 @@ func _facts(c: Challenge) -> Control:
 	table.columns = 4
 	table.add_theme_constant_override("h_separation", 14)
 	for f: String in known:
-		var name_of := Look.label(_t.facts[f], 20, Look.QUIET)
-		var is_so := Look.label(known[f], 20, Look.CREAM, 700)
+		var name_of := Look.label(_t.facts[f], Look.SMALL, Look.QUIET)
+		var is_so := Look.label(known[f], Look.SMALL, Look.CREAM, 700)
 		is_so.size_flags_horizontal = SIZE_EXPAND_FILL
 		table.add_child(name_of)
 		table.add_child(is_so)
@@ -842,7 +841,7 @@ static func _medal(tier: String, won: bool) -> Control:
 func _range(s: Dictionary, now: float, put: Callable) -> Control:
 	var line := HBoxContainer.new()
 	var slide := HSlider.new()
-	var says := Look.label("", 26)
+	var says := Look.label("", Look.TEXT)
 	slide.min_value = s.min
 	slide.max_value = s.max
 	slide.step = s.step
@@ -882,7 +881,7 @@ func _undoable(line: Control, usual: float) -> void:
 		slide.grab_focus()
 	var undo := _button(_t.undo, back_to, "undo." + slide.get_meta("id"))
 	undo.focus_mode = FOCUS_NONE # left and right move the slider; without a mouse, a button at the bottom does this
-	undo.add_theme_font_size_override("font_size", 20)
+	undo.add_theme_font_size_override("font_size", Look.SMALL)
 	line.add_child(undo)
 	var show_it := func() -> void:
 		var differs := not is_equal_approx(slide.value, usual)
@@ -904,7 +903,7 @@ func _offer(undo: Callable) -> void:
 
 func _row(words: String, what: Control) -> Control:
 	var line := HBoxContainer.new()
-	var name_label := Look.label(words, 26)
+	var name_label := Look.label(words, Look.TEXT)
 	name_label.custom_minimum_size.x = 300.0
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -916,11 +915,11 @@ func _row(words: String, what: Control) -> Control:
 
 
 func _heading(words: String) -> Label:
-	return Look.label(words, 32, Look.AMBER, 700)
+	return Look.label(words, Look.HEAD, Look.AMBER, 700)
 
 
 func _hint(words: String, color := Look.QUIET) -> Label:
-	var l := _wrapped(words, 20, color)
+	var l := _wrapped(words, Look.SMALL, color)
 	l.custom_minimum_size.x = WIDTH - 40.0
 	return l
 

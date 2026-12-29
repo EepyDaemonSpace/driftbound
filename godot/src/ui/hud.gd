@@ -23,11 +23,11 @@ var _gauges := Control.new()
 var _dash := Dash.new()
 var _meter := DriftMeter.new()
 var _card := EventCard.new()
-var _lesson := _box(27)
+var _lesson := _box(Look.TEXT)
 ## The one place for messages: what is urgent, else the news in turn.
-var _found := _box(34, 700)
-var _volume := _box(26)
-var _telemetry := _box(20)
+var _found := _box(Look.HEAD, 700)
+var _volume := _box(Look.TEXT)
+var _telemetry := _box(Look.SMALL)
 var _help := PanelContainer.new()
 var _shown_result: Challenge.Outcome
 var _result_until := 0.0
@@ -109,7 +109,7 @@ static func key_list(text: Dictionary, input: PlayerInput) -> Control:
 		for words in names:
 			caps.add_child(Look.cap(words))
 		rows.add_child(caps)
-		rows.add_child(Look.label(line[1], 20))
+		rows.add_child(Look.label(line[1], Look.SMALL))
 	return rows
 
 
@@ -181,7 +181,7 @@ func _follow_combo(s: DriftScoring) -> void:
 	_meter.edge = _drive.edge_side() if s.on_edge else 0.0
 	if s.knocks != _knocks:
 		_knocks = s.knocks
-		_meter.step("%s  −%.1f" % [_text.knock, _scoring.knock_cost], Look.RED)
+		_meter.step("%s  −%.1f" % [_text.knock, _scoring.knock_cost], Look.RED_WORDS)
 	elif s.links > maxi(_links, 1):
 		var more := s.multiplier - _multiplier
 		_meter.step((_text.corner if s.corner else _text.link) + ("  +%.1f" % more if more > 0.01 else ""), Look.AMBER if s.corner else Look.CREAM)
@@ -192,9 +192,9 @@ func _follow_combo(s: DriftScoring) -> void:
 	elif s.last_result != _last_result:
 		_last_result = s.last_result
 		if s.last_result == DriftScoring.Result.LOST:
-			_meter.finish(_text.lost, "", Look.RED)
+			_meter.finish(_text.lost, "", Look.RED_WORDS)
 		elif s.last_result == DriftScoring.Result.BANKED:
-			_meter.finish("+" + Rewards.grouped(s.last_total), "%s %s   ·   %s %s" % [_text.banked, Rewards.grouped(s.banked), _text.best, Rewards.grouped(s.best)], Look.AMBER)
+			_meter.finish("+" + Rewards.grouped(s.last_total), "%s %s\n%s %s" % [_text.banked, Rewards.grouped(s.banked), _text.best, Rewards.grouped(s.best)], Look.AMBER)
 
 
 ## Shows what cannot wait, else the news one after the other. News waits while something urgent is up. The display

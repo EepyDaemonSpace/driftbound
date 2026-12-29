@@ -805,6 +805,51 @@ func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
 	hud.apply()
 
 
+func test_every_screen_uses_the_five_sizes_of_letters() -> void:
+	const SIZES := [Look.SMALL, Look.TEXT, Look.HEAD, Look.BIG, Look.TITLE]
+	var check := func(where: Node, what: String) -> void:
+		for c: Control in where.find_children("*", "Control", true, false):
+			if c is Label or c is Button or c is LineEdit:
+				assert_array(SIZES).override_failure_message("%d in %s: %s" % [c.get_theme_font_size("font_size"), what, c.get("text")]).contains([c.get_theme_font_size("font_size")])
+	var menu := _game.menu
+	for screen: String in ["main", "pause", "places", "challenges", "settings"]:
+		menu.open(screen)
+		check.call(menu, screen)
+	for part: String in ["setups", "tuning", "colors"]:
+		menu._part = part
+		menu.open("garage")
+		check.call(menu, part)
+	menu.open("main")
+	check.call(_game.hud, "the driving display")
+	check.call(_game.get_node("Loading") if _game.has_node("Loading") else _game.hud, "loading")
+	# What is drawn by hand does not shrink either, so it has to fit.
+	for c in _game.drive.challenges:
+		assert_float(Look.width(c.name, Look.TEXT, 700) + Look.width("%s 88:88.88" % _text.zone.best, Look.SMALL)).is_less(EventCard.TO - EventCard.FROM)
+	assert_float(Look.width("%s 8,888,888" % _text.banked, Look.SMALL)).is_less(DriftMeter.FOOT.x * 2.0)
+
+
+func test_words_can_be_read_in_front_of_a_white_sky() -> void:
+	var light := func(c: Color) -> float: return c.srgb_to_linear().get_luminance() + 0.05
+	for behind: Color in [Color.WHITE.blend(Look.INK), Color.WHITE.blend(Look.PAGE)]:
+		for words: Color in [Look.CREAM, Look.QUIET, Look.AMBER, Look.RED_WORDS]:
+			assert_float(light.call(words) / light.call(behind)).is_greater_equal(4.5)
+	var page := Color.WHITE.blend(Look.PAGE)
+	assert_float(light.call(page.blend(Look.theme().get_color("font_disabled_color", "Button"))) / light.call(page)).is_greater_equal(4.5)
+	for plate: Color in [Look.AMBER, Look.RED]:
+		assert_float(light.call(plate) / light.call(Look.DARK)).is_greater_equal(4.5)
+
+
+func test_a_long_hint_wraps_and_the_card_grows() -> void:
+	var card := EventCard.new()
+	card.hint = _text.zone.retry.replace("{zone}", "F")
+	assert_vector(card.size).is_equal(EventCard.SIZE)
+	card.hint = _text.zone.hint.replace("{zone}", "Right stick click")
+	assert_int(card._hints.size()).is_equal(2)
+	assert_str(" ".join(card._hints)).is_equal(card.hint)
+	assert_float(card.size.y).is_equal(EventCard.SIZE.y + EventCard.LINE)
+	card.free()
+
+
 func test_the_medal_track_follows_scores_up_and_times_down() -> void:
 	for c in _game.drive.challenges:
 		for k in 4:

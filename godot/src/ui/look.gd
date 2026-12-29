@@ -2,17 +2,29 @@ class_name Look
 extends RefCounted
 ## The one look of every screen: letters, colors and the shapes of buttons, sliders and panels.
 
+## The only sizes of letters, at 1080p. The speed on the gauge is the one exception.
+const SMALL := 20
+const TEXT := 26
+const HEAD := 32
+const BIG := 44
+const TITLE := 64
+
+## Panels while driving, and darker ones behind the longer texts of menus.
 const INK := Color(0.055, 0.067, 0.086, 0.8)
+const PAGE := Color(INK, 0.92)
 const DARK := Color("16181c")
 const CREAM := Color("f4f0e4")
 const QUIET := Color("b9bcc0")
 const AMBER := Color("ffc46b")
 const RED := Color("ff5a3c")
+## Red for words: light enough to read on a panel in front of a bright sky.
+const RED_WORDS := Color("ff8d74")
 const TIERS := { "": Color("9aa4af"), "bronze": Color("cd8a52"), "silver": Color("dfe5ea"), "gold": Color("ffc93d"), "elite": Color("6fe3ff") }
 
 ## Each medal has its own shape, so that color is not the only sign: corners, size and how far below the middle it
 ## sits, both as shares of the picture's half width.
 const SHAPES := { "bronze": Vector3(3, 0.98, 0.18), "silver": Vector3(4, 0.88, 0.0), "gold": Vector3(5, 0.88, 0.05), "elite": Vector3(6, 0.88, 0.0) }
+const ROUND := 4
 ## How far slanted panels and numbers lean.
 const LEAN := 0.16
 
@@ -48,14 +60,14 @@ static func leaning(weight := 700) -> Font:
 ## A leaning panel. It is shared, so do not change it.
 static func slant(color: Color) -> StyleBoxFlat:
 	if not _slants.has(color):
-		_slants[color] = _leaned(panel(color, 3))
+		_slants[color] = _leaned(panel(color))
 	return _slants[color]
 
 
 ## The high contrast panel. It is shared, so do not change it.
 static func solid() -> StyleBoxFlat:
 	if _solid == null:
-		_solid = panel(Color.BLACK, 4)
+		_solid = panel(Color.BLACK)
 		_solid.set_border_width_all(2)
 		_solid.border_color = Color.WHITE
 	return _solid
@@ -77,9 +89,15 @@ static func width(text: String, letters: int, weight := 400, lean := false) -> f
 	return (leaning(weight) if lean else font(weight)).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 
 
-## The largest size up to `letters` at which a text fits.
-static func fit(text: String, letters: int, room: float) -> int:
-	return mini(letters, floori(letters * room / maxf(1.0, width(text, letters, 700))))
+## Breaks a text into lines that fit. Letters never shrink to make room.
+static func lines(text: String, letters: int, room: float) -> PackedStringArray:
+	var all := PackedStringArray()
+	for word in text.split(" ", false):
+		if all and width(all[-1] + " " + word, letters) <= room:
+			all[-1] += " " + word
+		else:
+			all.append(word)
+	return all
 
 
 ## Draws a medal: its picture, dark with a bright outline until it is won.
@@ -96,10 +114,10 @@ static func medal(on: CanvasItem, at: Vector2, radius: float, tier: String, won:
 	on.draw_polyline(corners, TIERS[tier], 2.0, true)
 
 
-static func panel(color := INK, radius := 6, margin := 16.0) -> StyleBoxFlat:
+static func panel(color := INK, margin := 16.0) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = color
-	b.set_corner_radius_all(radius)
+	b.set_corner_radius_all(ROUND)
 	b.content_margin_left = margin
 	b.content_margin_right = margin
 	b.content_margin_top = margin * 0.5
@@ -118,8 +136,8 @@ static func label(text: String, size: int, color := CREAM, weight := 400) -> Lab
 
 ## A key drawn as a key.
 static func cap(words: String) -> Label:
-	var l := label(words, 20, CREAM, 700)
-	var edge := panel(Color(1, 1, 1, 0.1), 5, 8.0)
+	var l := label(words, SMALL, CREAM, 700)
+	var edge := panel(Color(1, 1, 1, 0.1), 8.0)
 	edge.content_margin_top = 0.0
 	edge.content_margin_bottom = 0.0
 	edge.set_border_width_all(2)
@@ -137,40 +155,40 @@ static func _leaned(b: StyleBoxFlat) -> StyleBoxFlat:
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
-	t.default_font_size = 26
+	t.default_font_size = TEXT
 	# Where you are is outlined in cream; what is chosen is filled with amber.
-	var focus := panel(Color(1, 1, 1, 0.12), 4)
+	var focus := panel(Color(1, 1, 1, 0.12))
 	focus.set_border_width_all(3)
 	focus.border_color = CREAM
 	focus.set_expand_margin_all(4)
 	for kind: String in ["LineEdit", "HSlider"]:
 		t.set_stylebox("focus", kind, focus)
 	t.set_stylebox("focus", "Button", _leaned(focus.duplicate()))
-	t.set_stylebox("normal", "Button", _leaned(panel(Color(1, 1, 1, 0.07), 4)))
-	t.set_stylebox("hover", "Button", _leaned(panel(Color(1, 1, 1, 0.17), 4)))
-	t.set_stylebox("disabled", "Button", _leaned(panel(Color(1, 1, 1, 0.03), 4)))
-	t.set_stylebox("pressed", "Button", _leaned(panel(AMBER, 4)))
-	t.set_stylebox("hover_pressed", "Button", _leaned(panel(AMBER.lightened(0.2), 4)))
+	t.set_stylebox("normal", "Button", _leaned(panel(Color(1, 1, 1, 0.07))))
+	t.set_stylebox("hover", "Button", _leaned(panel(Color(1, 1, 1, 0.17))))
+	t.set_stylebox("disabled", "Button", _leaned(panel(Color(1, 1, 1, 0.03))))
+	t.set_stylebox("pressed", "Button", _leaned(panel(AMBER)))
+	t.set_stylebox("hover_pressed", "Button", _leaned(panel(AMBER.lightened(0.2))))
 	t.set_color("font_color", "Button", CREAM)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_focus_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", Color("16181c"))
-	t.set_color("font_hover_pressed_color", "Button", Color("16181c"))
-	t.set_color("font_disabled_color", "Button", Color(CREAM, 0.45))
-	t.set_stylebox("normal", "LineEdit", panel(Color(0, 0, 0, 0.45), 4))
+	t.set_color("font_pressed_color", "Button", DARK)
+	t.set_color("font_hover_pressed_color", "Button", DARK)
+	t.set_color("font_disabled_color", "Button", Color(CREAM, 0.6))
+	t.set_stylebox("normal", "LineEdit", panel(Color(0, 0, 0, 0.45)))
 	t.set_color("font_color", "LineEdit", CREAM)
 	t.set_color("font_placeholder_color", "LineEdit", QUIET)
-	var groove := panel(Color(1, 1, 1, 0.2), 4, 0.0)
+	var groove := panel(Color(1, 1, 1, 0.2), 0.0)
 	groove.content_margin_top = 4.0
 	groove.content_margin_bottom = 4.0
 	t.set_stylebox("slider", "HSlider", groove)
-	t.set_stylebox("grabber_area", "HSlider", panel(AMBER, 4, 0.0))
-	t.set_stylebox("grabber_area_highlight", "HSlider", panel(AMBER, 4, 0.0))
+	t.set_stylebox("grabber_area", "HSlider", panel(AMBER, 0.0))
+	t.set_stylebox("grabber_area_highlight", "HSlider", panel(AMBER, 0.0))
 	t.set_constant("separation", "VBoxContainer", 10)
 	t.set_constant("separation", "HBoxContainer", 10)
 	t.set_constant("h_separation", "HFlowContainer", 10)
 	t.set_constant("v_separation", "HFlowContainer", 10)
-	t.set_stylebox("scroll", "VScrollBar", panel(Color(1, 1, 1, 0.08), 4, 5.0))
+	t.set_stylebox("scroll", "VScrollBar", panel(Color(1, 1, 1, 0.08), 5.0))
 	for part: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
-		t.set_stylebox(part, "VScrollBar", panel(Color(1, 1, 1, 0.4), 4, 5.0))
+		t.set_stylebox(part, "VScrollBar", panel(Color(1, 1, 1, 0.4), 5.0))
 	return t
