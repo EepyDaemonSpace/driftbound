@@ -830,6 +830,64 @@ func test_the_combo_says_why_the_multiplier_changed() -> void:
 	assert_str(hud._meter._end).starts_with("+")
 
 
+func test_tips_name_the_buttons_of_whatever_was_used_last() -> void:
+	await _drive()
+	var input := _game._input
+	var hud := _game.hud
+	var send := func(e: InputEvent) -> void:
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	var push := InputEventJoypadButton.new()
+	push.button_index = JOY_BUTTON_DPAD_LEFT # does nothing in the game
+	push.pressed = true
+	send.call(push)
+	assert_bool(input.on_pad).is_true()
+	assert_str(input.fill(_text.lessons[0])).is_equal("Hold RT to pull away. Steer with the left stick.")
+	assert_str(input.fill(_text.zone.retry)).is_equal("Press X to try again")
+	assert_str(input.fill(_text.stuck)).is_equal("Press Y to reset the car")
+	for words: String in _text.lessons + [_text.stuck, _text.open_garage, _text.zone.hint, _text.zone.hint_hold, _text.zone.retry]:
+		assert_str(input.fill(words)).not_contains("{").not_contains("–")
+	var caps := func() -> Array: return hud._help.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_array(caps.call()).contains(["RT", "Left stick"]).not_contains(["W"])
+	# A button taken away leaves the key to name.
+	_game._data.pad.reset = -1.0
+	assert_str(input.short("reset")).is_equal("R")
+	_game._data.pad.clear()
+	# A knocked mouse or a resting stick changes nothing; a key does.
+	var mouse := InputEventMouseMotion.new()
+	mouse.relative = Vector2(5, 0)
+	send.call(mouse)
+	assert_bool(input.on_pad).is_true()
+	await _tap("J")
+	assert_bool(input.on_pad).is_false()
+	var drift := InputEventJoypadMotion.new()
+	drift.axis = JOY_AXIS_LEFT_X
+	drift.axis_value = 0.1
+	send.call(drift)
+	assert_bool(input.on_pad).is_false()
+	assert_str(input.fill(_text.lessons[0])).is_equal("Hold W to pull away. Steer with A and D.")
+	assert_array(caps.call()).contains(["W"]).not_contains(["RT"])
+
+
+func test_a_key_can_be_changed_from_the_pause_menu() -> void:
+	await _drive()
+	_game._open("pause")
+	_game.menu._section = "controls"
+	_game.menu.open("settings")
+	await _steps(2)
+	for b: Button in _game.menu._scroll.find_children("*", "Button", true, false):
+		if b.get_meta("id", "") == "camera.false":
+			b.pressed.emit()
+			break
+	await _tap("J")
+	assert_array(_game._input.keys("camera")).is_equal(["J"])
+	_game._data.keys.clear()
+	_game._input.cancel_catch()
+	_game._input.rebind()
+	_game.menu._section = "graphics"
+	_game.menu.open("main")
+
+
 func test_every_action_and_tip_has_words() -> void:
 	for action: String in _game._input.actions():
 		assert_str(_text.actions.get(action, "")).is_not_empty()

@@ -66,6 +66,7 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 	_help.visible = false
 	add_child(_help)
 	_help.add_theme_stylebox_override("panel", Look.panel())
+	input.device_changed.connect(apply)
 	for node: Node in find_children("*", "Control", true, false):
 		(node as Control).mouse_filter = MOUSE_FILTER_IGNORE
 
@@ -87,18 +88,18 @@ func apply() -> void:
 	_help.add_child(key_list(_text, _input))
 
 
-## The list of keys, or of gamepad buttons.
-static func key_list(text: Dictionary, input: PlayerInput, pad := false) -> Control:
+## The list of keys, or of gamepad buttons when one is in use.
+static func key_list(text: Dictionary, input: PlayerInput) -> Control:
 	var rows := GridContainer.new()
 	rows.columns = 2
 	rows.add_theme_constant_override("h_separation", 18)
 	for line: Array in text.help:
 		var names: Array[String] = []
 		for action: String in line[0]:
-			if pad and action in ["steer_left", "steer_right"]:
+			if input.on_pad and action in ["steer_left", "steer_right"]:
 				names = [text.menu.left_stick]
-			elif not pad or input.button(action) >= 0:
-				names.append(input.short(action, pad))
+			elif not input.on_pad or input.button(action) >= 0:
+				names.append(input.short(action))
 		if names.is_empty():
 			continue
 		var caps := HBoxContainer.new()

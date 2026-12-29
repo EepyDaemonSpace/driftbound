@@ -5,6 +5,8 @@ extends Node
 
 ## A key or button that does something at once went down: any action but the pedals and the wheel.
 signal pressed(action: String)
+## The player changed from the keyboard to a gamepad, or back; see on_pad.
+signal device_changed
 
 const DATA := "res://data/input_bindings.json"
 const DRIVING := ["throttle", "brake", "steer_left", "steer_right", "handbrake", "clutch"]
@@ -22,6 +24,9 @@ var in_menu := false:
 		in_menu = on
 		car.input.clear() # so nothing held in a menu reaches the car, or the other way round
 
+## Whether a gamepad was used last, so its buttons are the ones to name.
+var on_pad := false
+
 var _cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving_settings.json")).input
 var _usual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 var _catching := Callable()
@@ -29,6 +34,7 @@ var _catching := Callable()
 
 func _init(its_car: Car, save: Dictionary) -> void:
 	process_physics_priority = -1 # before the car
+	process_mode = Node.PROCESS_MODE_ALWAYS # keys are also changed from the pause menu
 	car = its_car
 	own = save
 	rebind()
@@ -65,15 +71,16 @@ func say(action: String, pad := false) -> String:
 	return " / ".join(keys(action).map(key_name)) if keys(action) else "–"
 
 
-## An action's first key, for tips; its button when it has no key, or when asked for.
-func short(action: String, pad := false) -> String:
-	if pad:
+## An action's first key, or its button when a gamepad is in use, for tips. What has only one of them gets that one.
+func short(action: String) -> String:
+	if keys(action).is_empty() or (on_pad and button(action) >= 0):
 		return say(action, true)
-	return key_name(keys(action)[0]) if keys(action) else say(action, true)
+	return key_name(keys(action)[0])
 
 
-## Puts key names in the {places} of a text.
+## Puts the names of keys or buttons in the {places} of a text.
 func fill(words: String) -> String:
+	words = words.replace("{steer}", "the left stick" if on_pad else "{steer_left} and {steer_right}")
 	for action: String in actions():
 		words = words.replace("{%s}" % action, short(action))
 	return words
@@ -127,7 +134,20 @@ func cancel_catch() -> void:
 	_catching = Callable()
 
 
+## Moving the mouse counts only in a menu, so a knock against it while driving changes nothing.
+func _notice(event: InputEvent) -> void:
+	var pad := on_pad
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		pad = true
+	elif event is InputEventKey or event is InputEventMouseButton or (in_menu and event is InputEventMouseMotion):
+		pad = false
+	if pad != on_pad:
+		on_pad = pad
+		device_changed.emit()
+
+
 func _input(event: InputEvent) -> void:
+	_notice(event)
 	if _catching.is_null():
 		return
 	var key := ""

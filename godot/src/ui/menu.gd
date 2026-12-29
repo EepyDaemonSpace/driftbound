@@ -60,8 +60,6 @@ var _undo := Callable()
 var _undo_foot: Control
 ## The row that led to the open screen, for the way back.
 var _came := ""
-## Whether a gamepad was used last, so its buttons are the ones to name.
-var _pad := false
 var _scroll: ScrollContainer
 ## The question that covers the open screen, or empty: { words, does, row, top }.
 var _asked := {}
@@ -109,6 +107,7 @@ func _init(save: Dictionary, input: PlayerInput, drive: Drive, landmarks: Array)
 	_foot.add_theme_constant_override("separation", 12)
 	rows.add_child(_foot)
 	resized.connect(_fit)
+	input.device_changed.connect(_rename)
 	_fit()
 
 
@@ -224,16 +223,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_turn.call(step)
 
 
-func _input(event: InputEvent) -> void:
-	if not visible:
-		return
-	var pad := _pad
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		pad = true
-	elif event is InputEventKey or event is InputEventMouse:
-		pad = false
-	if pad != _pad:
-		_pad = pad
+## The player took up the gamepad or the keyboard: names its buttons instead.
+func _rename() -> void:
+	if visible:
 		_draw_foot()
 		if _details.visible:
 			_tell.call()
@@ -320,19 +312,19 @@ func _draw_foot() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size.x = 16.0
 		_foot.add_child(gap)
-	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" and not _asked else _t.choose, 26))
+	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _keys.on_pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" and not _asked else _t.choose, 26))
 	if _turn.is_valid():
-		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, 26))
+		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _keys.on_pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, 26))
 	if screen != "main" or _asked:
 		var b := _button(_t.resume if screen == "pause" and not _asked else _t.back, back, "back")
-		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _pad else "Esc"], b)
+		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _keys.on_pad else "Esc"], b)
 		if held:
 			b.grab_focus()
 	_undo_foot = null
 	if screen == "garage" and _part == "tuning" and not _asked:
 		_undo_foot = HBoxContainer.new()
 		_undo_foot.visible = _undo.is_valid()
-		var cap := Look.cap(PlayerInput.PAD_NAMES[JOY_BUTTON_Y] if _pad else PlayerInput.key_name("R"))
+		var cap := Look.cap(PlayerInput.PAD_NAMES[JOY_BUTTON_Y] if _keys.on_pad else PlayerInput.key_name("R"))
 		cap.size_flags_vertical = SIZE_SHRINK_CENTER
 		_undo_foot.add_child(cap)
 		_undo_foot.add_child(Look.label(_t.undo, 26))
@@ -343,7 +335,7 @@ func _draw_foot() -> void:
 		plate.mouse_filter = MOUSE_FILTER_IGNORE
 		plate.add_theme_stylebox_override("panel", Look.slant(BACK))
 		var line := HBoxContainer.new()
-		var cap := Look.cap(_t.right_stick if _pad else _t.drag)
+		var cap := Look.cap(_t.right_stick if _keys.on_pad else _t.drag)
 		cap.size_flags_vertical = SIZE_SHRINK_CENTER
 		line.add_child(cap)
 		line.add_child(Look.label(_t.turn, 26))
@@ -374,7 +366,7 @@ func _draw_pause() -> void:
 		if c:
 			_explain(row, c.name, _t.kinds[c.kind], "", _so_far.bind(c))
 		else:
-			_explain(row, _t.all_keys, "", "", func(rows: Control) -> void: rows.add_child(Hud.key_list(_all, _keys, _pad)))
+			_explain(row, _t.all_keys, "", "", func(rows: Control) -> void: rows.add_child(Hud.key_list(_all, _keys)))
 
 
 ## The event under way, or its result.

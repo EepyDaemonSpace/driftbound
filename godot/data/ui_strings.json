@@ -39,7 +39,7 @@
     "left": "You left the course", "stalled": "Run ended: no progress"
   },
   "lessons": [
-    "Hold {throttle} to pull away. Steer with {steer_left} and {steer_right}.",
+    "Hold {throttle} to pull away. Steer with {steer}.",
     "Start a slide: at speed, steer into a corner and tap {handbrake}.",
     "Hold the slide: steer the way the car is sliding and keep the throttle on. Hold it for two seconds.",
     "Straighten up without hitting anything to bank the points.",
