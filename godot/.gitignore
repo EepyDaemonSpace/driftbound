@@ -1,0 +1,4 @@
+.godot/
+/reports/
+# The test runner: the repository ignores folders called bin.
+!addons/gdUnit4/bin/

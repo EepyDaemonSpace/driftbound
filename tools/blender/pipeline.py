@@ -9,13 +9,11 @@ from pathlib import Path
 import bmesh
 import bpy
 
-from quantize_glb import quantize
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def vehicle_data(name):
-    return json.loads((ROOT / "src/data" / f"{name}.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "godot/data" / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def clear_scene():
@@ -73,15 +71,3 @@ def finish(objects, name, smooth_angle=35):
     obj.name = obj.data.name = name
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(smooth_angle))
     return obj
-
-
-def save(objects, folder, name, images="AUTO"):
-    """Writes the .blend source and exports the GLB to staging, never to the runtime folder."""
-    source = ROOT / "assets/source/blender" / folder / f"{name}.blend"
-    staged = ROOT / "assets/staging" / folder / f"{name}.glb"
-    bpy.context.preferences.filepaths.save_version = 3  # keeps older versions as .blend1 to .blend3
-    bpy.ops.wm.save_as_mainfile(filepath=str(source))
-    select(objects)
-    bpy.ops.export_scene.gltf(filepath=str(staged), export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_image_format=images, export_image_quality=90)
-    quantize(staged)
-    print(f"ASSET {name}: {sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons)} triangles, {staged.stat().st_size / 1024:.0f} KB, {staged}")

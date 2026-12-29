@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/materials/ground.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/ground_asphalt_wear.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/ground_asphalt_grain.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/ground_asphalt_normal.png" id="4"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/wear = ExtResource("2")
+shader_parameter/grain = ExtResource("3")
+shader_parameter/grain_normal = ExtResource("4")
+shader_parameter/grain_gain = 2.697
+shader_parameter/roughness = 0.88
+shader_parameter/bump = 1.0
+shader_parameter/tinted = false
+shader_parameter/wet = false

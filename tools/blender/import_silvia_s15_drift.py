@@ -2,9 +2,9 @@
 
 Run: blender --background --python tools/blender/import_silvia_s15_drift.py
 
-The download has no hood, 540,000 triangles, and badges. This keeps the visible shell, seats, lamps and wheels,
-keeps most of their detail, adds a hood, floor, steering wheel and plain plate, and drops the engine, badges, printed logos and the
-parts whose names point at commercial games (nfsframe, vehicle_generic_detail2).
+This keeps everything a player can see at full detail: shell, lamps, cockpit, exhaust, intercooler and wheels. It adds a hood
+(the download has none), a floor and a plain plate, and drops the hidden engine, badges, printed logos, a cushion with a real
+person's photo, and the parts whose names point at commercial games (nfsframe, vehicle_generic_detail2).
 """
 import math
 import sys
@@ -17,7 +17,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import surface_maps as maps
-from pipeline import ROOT, clear_scene, finish, material, mesh_object, save, select, vehicle_data
+from pipeline import ROOT, clear_scene, finish, material, mesh_object, select, vehicle_data
 
 ID = "silvia_s15_drift"
 data = vehicle_data("vehicle_coupe")
@@ -59,6 +59,23 @@ def color_image(number):
     return next(n.image for n in source[number].data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.outputs["Color"].links)
 
 
+def original(number, name, roughness, metallic=0.0):
+    """A material that keeps a downloaded part's own picture."""
+    return textured(material(name, "#ffffff", roughness, metallic), number, 1024)
+
+
+def paint_over(number, left, top, right, bottom, color):
+    """Covers a printed logo in a part's picture. The edges are fractions of the picture from its top left."""
+    img = color_image(number)
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    px[int((1 - bottom) * h):int((1 - top) * h), int(left * w):int(right * w), :3] = color
+    img.pixels.foreach_set(px.ravel())
+    img.pack()
+
+
 lights, rotor = color_image(17), color_image(69)
 # The body, wheel and disc images hold baked shading, no logos.
 paint = textured(material("paint", "#123a9c", 0.28, 0.45), 27, 2048, tint=True)
@@ -94,7 +111,18 @@ maps.add_maps(brake_light, lamp_normal)
 maps.add_maps(disc, maps.normal_image("disc_normal", maps.blur(maps.luminance(rotor), 1), 2.0))
 
 
-def take(number, mat, triangles, smallest=0.0, where=None, name=None):
+paint_over(8, 0.46, 0.04, 0.58, 0.48, (0.72, 0.74, 0.77))  # the intercooler's maker
+paint_over(22, 0.5, 0.46, 0.8, 0.9, (0.02, 0.02, 0.03))  # the seat's sponsors
+suede, leather, carpet = original(35, "suede", 0.95), original(58, "leather", 0.55), original(56, "carpet", 1.0)
+dashboard, panels, seat = original(15, "dashboard", 0.8), original(65, "panels", 0.85), original(22, "seat", 0.9)
+wheel_suede, harness, belt = original(21, "wheel_suede", 0.75), original(7, "harness", 0.8), original(4, "belt", 0.8)
+gauges, pedals, switches = original(11, "gauges", 0.4), original(12, "pedals", 0.35, 0.6), original(57, "switches", 0.6)
+indicators, dice, cooler = original(64, "indicators", 0.25), original(20, "dice", 0.7), original(8, "cooler", 0.35, 0.8)
+screen, mirror, red = material("screen", "#0a0d14", 0.1), material("mirror", "#dfe3e6", 0.03, 1.0), material("red", "#8a1210", 0.45)
+# shortcut: the dice hang still, give them their own object when small things in the cockpit should swing.
+
+
+def take(number, mat, triangles=10**9, smallest=0.0, where=None, name=None):
     """A reduced copy of one downloaded part. Drops loose pieces under `smallest` and faces outside `where`."""
     mesh = source[number].data.copy()
     bm = bmesh.new()
@@ -214,26 +242,14 @@ def hood():
     return obj
 
 
-def steering_wheel(center, tilt):
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.185, minor_radius=0.015, major_segments=24, minor_segments=6)
-    ring = bpy.context.object
-    ring.data.materials.append(interior)
-    spokes = [box("spoke", (-0.18, -0.018, -0.006), (0.18, 0.018, 0.006), interior), box("spoke", (-0.018, -0.18, -0.006), (0.018, 0, 0.006), interior),
-              box("wheel_hub", (-0.045, -0.045, -0.012), (0.045, 0.045, 0.02), interior, 0.01)]
-    place = Matrix.Translation(center) @ Matrix.Rotation(tilt, 4, "X")
-    for o in (ring, *spokes):
-        o.data.transform(place)
-    return [ring, *spokes]
-
-
-rear_lamps = take(17, lamp, 7240)
+rear_lamps = take(17, lamp)
 rear_lamps.data.materials.append(brake_light)
 uv = rear_lamps.data.uv_layers.active.data
 for face in rear_lamps.data.polygons:  # the red reflector is the top left of the lamp texture
     u, v = (sum(uv[i].uv[k] for i in face.loop_indices) / face.loop_total for k in (0, 1))
     face.material_index = int(u % 1 < 0.47 and v % 1 > 0.53)
 
-exhaust = take(10, metal, 3763)
+exhaust = take(10, metal)
 exhaust.data.materials.append(trim)
 shade = maps.luminance(color_image(10))
 uv = exhaust.data.uv_layers.active.data
@@ -243,15 +259,15 @@ for face in exhaust.data.polygons:  # the download paints the inside of the pipe
 
 window = lambda c: -2.3 < c.y < 1.6
 parts = [
-    take(27, paint, 17252), take(28, paint, 8363), hood(),
-    take(34, glass, 1500, where=window), take(34, lens, 1200, where=lambda c: not window(c)),
-    take(30, trim, 4500, 0.1, where=lambda c: c.y < 0.9),  # door frames and trunk walls, seen as dark panel gaps
-    take(33, trim, 2446), take(68, trim, 1118), take(41, trim, 6500, 0.05), take(42, trim, 5000, 0.03), take(44, trim, 1044),
-    take(45, trim, 3500, 0.1, where=lambda c: c.y < 1), take(59, metal, 3000, where=lambda c: abs(c.y) > 1.9), take(61, metal, 242),
-    rear_lamps, take(18, brake_light, 1656), exhaust, take(8, metal, 2200),
-    take(22, interior, 2500), take(35, interior, 4500, 0.05), take(58, interior, 2500, 0.05), take(56, interior, 1500), take(15, interior, 2500, 0.03),
-    take(5, interior, 3500, 0.05), take(43, interior, 7000, 0.06), take(66, interior, 5000, 0.06),
-    *steering_wheel((0.41, 0.13, 0.155), math.radians(66)),
+    take(27, paint), take(28, paint), hood(),
+    take(34, glass, where=window), take(34, lens, where=lambda c: not window(c)),
+    take(30, trim, where=lambda c: c.y < 0.9),  # door frames and trunk walls, seen as dark panel gaps
+    take(33, trim), take(68, trim), take(41, trim), take(42, trim), take(44, trim), take(45, trim), take(36, trim),
+    take(59, metal), take(53, metal, where=lambda c: abs(c.x) < 0.7), take(31, metal, where=lambda c: c.y > 1.9), take(61, mirror), take(67, red),
+    rear_lamps, take(18, brake_light), take(64, indicators), exhaust, take(8, cooler),
+    take(35, suede), take(58, leather), take(56, carpet), take(9, carpet), take(15, dashboard), take(65, panels), take(66, panels), take(22, seat),
+    take(5, interior), take(43, interior), take(2, trim, where=lambda c: c.y < 0.9), take(14, screen), take(11, gauges), take(12, pedals), take(57, switches),
+    take(21, wheel_suede, 16000), take(7, harness), take(4, belt), take(20, dice),
     box("floor", (-0.72, -2.3, -0.47), (0.72, 2.1, -0.43), trim), box("engine_bay", (-0.6, 0.95, -0.44), (0.6, 1.95, -0.02), trim),
     box("nose_tray", (-0.62, 2.1, -0.45), (0.62, 2.33, -0.43), trim), box("nose_fill", (-0.72, 1.95, -0.44), (0.72, 2.12, -0.13), trim), box("rear_fill", (-0.62, -2.3, -0.44), (0.62, -1.1, -0.1), trim),
     box("plate", (-0.17, -2.672, -0.25), (0.17, -2.655, -0.09), plate, 0.004),
@@ -275,38 +291,12 @@ def box_uv(obj, mats, size):
 box_uv(body, (trim, interior), 0.08)
 
 
-def bake_relief(low, number):
-    """Puts the full-detail part's surface into a normal map for its reduced copy."""
-    select([low])
-    bpy.ops.object.convert(target="MESH")
-    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))
-    target = maps.image("rim_normal", np.dstack([np.full((1024, 1024), c) for c in (0.5, 0.5, 1.0)]))
-    node = rim.node_tree.nodes.new("ShaderNodeTexImage")
-    node.image = target
-    rim.node_tree.nodes.active = node
-    scene = bpy.context.scene
-    scene.render.engine, scene.cycles.samples = "CYCLES", 1
-    source[number].select_set(True)
-    bpy.ops.object.bake(type="NORMAL", use_selected_to_active=True, cage_extrusion=0.006, max_ray_distance=0.012, margin=6)
-    rim.node_tree.nodes.remove(node)
-    baked = np.empty(1024 * 1024 * 4, np.float32)
-    target.pixels.foreach_get(baked)
-    baked = baked.reshape(-1, 4)
-    baked[baked[:, 2] < 0.8] = (0.5, 0.5, 1, 1)  # rays that found the wrong side leave steep normals; keep those spots flat
-    target.pixels.foreach_set(baked.ravel())
-    target.pack()
-    return target
-
-
 # One wheel, straightened (the download's are cambered) and used at all four corners.
 corner = lambda c: c.x > 0 and c.y < 0
 wheel_parts = [
-    take(37, rim, 5000, name="spokes"), take(72, tire, 2400, where=corner), take(71, tire, 840, where=corner),
-    take(47, metal, 2200), take(46, metal, 700, where=corner), take(69, disc, 900, where=corner),
+    take(37, rim), take(72, tire, where=corner), take(71, tire, where=corner),
+    take(47, metal, 7000), take(46, metal, where=corner), take(69, disc, where=corner),
 ]
-given = next((n.image for n in source[37].data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image != color_image(37)), None)
-maps.add_maps(rim, bake_relief(wheel_parts[0], 37), given)
-print("RIM roughness map", given and tuple(given.size))
 rubber = np.array([v.co for o in wheel_parts[1:3] for v in o.data.vertices])
 middle = (rubber.min(0) + rubber.max(0)) / 2
 axis = Vector(np.linalg.svd(rubber - rubber.mean(0), full_matrices=False)[2][2])
@@ -351,4 +341,10 @@ for tag, x, y in (("FL", -1, 1), ("FR", 1, 1), ("RL", -1, -1), ("RR", 1, -1)):
 for o in [*source.values(), wheel, *[o for o in bpy.data.objects if o.type == "EMPTY"]]:
     bpy.data.objects.remove(o)
 bpy.data.orphans_purge(do_recursive=True)
-save([body, *wheels], "vehicles", f"vehicle_{ID}", "JPEG")
+name = f"vehicle_{ID}"
+bpy.context.preferences.filepaths.save_version = 0
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "assets/source/blender/vehicles" / f"{name}.blend"), compress=True)
+select([body, *wheels])
+out = ROOT / "godot/assets/vehicles" / f"{name}.glb"
+bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_image_format="AUTO")
+print(f"ASSET {name}: {sum(len(p.vertices) - 2 for o in (body, *wheels) for p in o.data.polygons)} triangles, {out.stat().st_size / 1024:.0f} KB")

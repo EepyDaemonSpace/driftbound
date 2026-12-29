@@ -22,5 +22,5 @@ loop = np.fft.irfft(spectrum, length)
 data = np.round(loop / np.abs(loop).max() * 32000).astype("<i2").tobytes()
 header = b"RIFF" + struct.pack("<I", HEADER - 8 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, RATE, RATE * 2, 2, 16) + b"data" + struct.pack("<I", len(data))
 assert len(header) == HEADER
-Path("assets/runtime/audio/tire_squeal_loop.wav").write_bytes(header + data)
+Path("godot/assets/audio/tire_squeal_loop.wav").write_bytes(header + data)
 print("rms", round(float(np.sqrt((loop**2).mean()) / np.abs(loop).max()), 3), "seam", loop[0] - loop[-1], "largest step", np.abs(np.diff(loop)).max())

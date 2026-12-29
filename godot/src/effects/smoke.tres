@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/effects/smoke.gdshader" id="1"]
+
+[sub_resource type="FastNoiseLite" id="folds"]
+noise_type = 3
+seed = 11
+frequency = 0.07
+fractal_type = 2
+fractal_octaves = 3
+fractal_gain = 0.55
+
+[sub_resource type="NoiseTexture3D" id="lumps"]
+width = 64
+height = 64
+depth = 64
+seamless = true
+noise = SubResource("folds")
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/lumps = SubResource("lumps")
