@@ -41,6 +41,8 @@ var _told := ""
 var _found_until := 0.0
 var _volume_until := 0.0
 var _help_until := 0.0
+var _warning := ""
+var _warn_until := 0.0
 var _clock := 0.0
 
 
@@ -132,6 +134,12 @@ func toggle_keys() -> void:
 	show_keys(0.0 if _help.visible else INF)
 
 
+## Shows words before all others, at every display level.
+func warn(words: String, seconds: float) -> void:
+	_warning = words
+	_warn_until = _clock + seconds
+
+
 func toggle_telemetry() -> void:
 	var box: Control = _telemetry.get_parent()
 	box.visible = not box.visible
@@ -193,8 +201,11 @@ func _follow_combo(s: DriftScoring) -> void:
 ## level Small shows only what cannot wait, and Off neither; news that nobody saw is not kept for later.
 func _tell(dt: float) -> void:
 	var urgent := ""
+	var warning := _warning if _clock < _warn_until else ""
 	# On its roof or side it will not drive on by itself.
-	if _car.up.y < 0.4 and _car.speed < 2.0:
+	if warning:
+		urgent = warning
+	elif _car.up.y < 0.4 and _car.speed < 2.0:
 		urgent = _input.fill(_text.stuck)
 	elif prompt:
 		urgent = _input.fill(prompt)
@@ -205,7 +216,7 @@ func _tell(dt: float) -> void:
 		_told = next[0]
 		_found_until = _clock + next[1]
 	var words := urgent if urgent else _told if _own.hud == "full" else ""
-	_say(_found, words if _own.hud != "off" else "")
+	_say(_found, words if _own.hud != "off" else warning)
 
 
 ## The challenge's card: its medals near the start, progress and score during a run, then the result.

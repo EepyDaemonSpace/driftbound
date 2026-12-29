@@ -735,13 +735,58 @@ func test_the_display_level_decides_what_shows() -> void:
 	_game.drive.chosen = null
 
 
+func test_the_player_is_told_while_progress_cannot_be_saved() -> void:
+	var hud := _game.hud
+	var menu := _game.menu
+	var own: Dictionary = _game._data.settings
+	own.hud = "off"
+	_game._apply_settings()
+	await _drive()
+	_game._keep()
+	assert_str(menu.trouble).is_empty()
+	DirAccess.make_dir_absolute(FILE + ".new")
+	_game._data.lessons = 0
+	_game.drive.lessons = 4
+	_game._keep()
+	await _steps(2)
+	assert_str(hud._found.text).is_equal(_text.save_trouble.write)
+	assert_bool(hud._found.is_visible_in_tree()).is_true()
+	hud._clock += Game.WARN_S
+	await _steps(2)
+	assert_bool(hud._found.is_visible_in_tree()).is_false()
+	# The menu keeps saying it, and does not claim all is saved.
+	menu.open("main")
+	assert_bool(menu._trouble.is_visible_in_tree()).is_true()
+	menu.ask_exit()
+	assert_str(menu._asked.words[0]).is_equal(_text.menu.ask.exit_unsaved[0])
+	menu.back()
+	DirAccess.remove_absolute(FILE + ".new")
+	_game._keep()
+	assert_bool(menu._trouble.is_visible_in_tree()).is_false()
+	assert_int(Saves.new(FILE).data.lessons).is_equal(4)
+	# It fails only at the very end: the game stays and asks again.
+	DirAccess.make_dir_absolute(FILE + ".new")
+	_game.drive.lessons = 3
+	menu.ask_exit()
+	assert_str(menu._asked.words[0]).is_equal(_text.menu.ask.exit[0])
+	menu._unask()
+	_game._exit()
+	assert_str(menu._asked.words[0]).is_equal(_text.menu.ask.exit_unsaved[0])
+	menu.back()
+	DirAccess.remove_absolute(FILE + ".new")
+	_game._keep()
+	hud._news.clear()
+	own.hud = "full"
+	_game._apply_settings()
+
+
 func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
 	await _drive()
 	var hud := _game.hud
 	hud.set_process(false)
 	hud._help.visible = true
 	hud._card.visible = true
-	Hud._say(hud._found, "Unlocked: Workshop orange (Paint)")
+	Hud._say(hud._found, _text.save_trouble.write) # the longest message
 	for screen: Vector2 in [Vector2(1920, 1080), Vector2(2560, 1080), Vector2(1920, 1200)]: # a smaller 16:9 window has the first one's shape
 		for zoom: float in [0.75, 1.0, 1.5]:
 			for tip: String in _text.lessons:

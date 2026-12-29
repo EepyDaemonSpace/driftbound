@@ -23,6 +23,11 @@
   "assist_on": "Steering assist on",
   "volume": "Volume",
   "muted": "Sound off",
+  "save_trouble": {
+    "write": "Your progress is not being saved.\nCheck that the disk is not full. The game keeps trying.",
+    "newer": "Your progress is not being saved.\nThe save is from a newer version of the game."
+  },
+  "save_works": "Your progress is saved again",
   "stuck": "Press {reset} to reset the car",
   "found": "Discovered",
   "unlocked": "Unlocked",
@@ -85,7 +90,8 @@
       "defaults": ["Reset to defaults?", "Everything under {name} goes back to its standard value.", "Reset", "Keep my values"],
       "restart": ["Restart event?", "This run of {name} will not count.", "Restart", "Go back"],
       "leave": ["Leave event?", "This run of {name} will not count.", "Leave", "Go back"],
-      "exit": ["Exit game?", "Your progress is saved.", "Exit", "Stay"]
+      "exit": ["Exit game?", "Your progress is saved.", "Exit", "Stay"],
+      "exit_unsaved": ["Exit anyway?", "Your latest progress could not be saved. If you exit now, it is lost.", "Exit and lose it", "Stay"]
     },
     "kinds": { "drift": "Drift score", "chain": "Linked drifts", "hold": "Longest slide", "precision": "Clip the orange rings while drifting", "time": "Time trial" }
   }

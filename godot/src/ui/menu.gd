@@ -28,6 +28,13 @@ const BACK := Color(Look.INK, 0.92)
 ## The open screen: main, pause, places, challenges, garage or settings; empty while driving.
 var screen := ""
 
+## Why progress is not being saved, or empty. It stays on every page.
+var trouble := "":
+	set(words):
+		trouble = words
+		_trouble.text = words
+		(_trouble.get_parent() as Control).visible = words != ""
+
 var _all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MapBuilder.TEXTS))
 var _t: Dictionary = _all.menu
 var _save: Dictionary
@@ -47,6 +54,7 @@ var _frame := MarginContainer.new()
 var _back_panel := Control.new()
 var _column := VBoxContainer.new()
 var _tally := Look.label("", 26)
+var _trouble := Look.label("", 26, Look.RED, 700)
 var _details := PanelContainer.new()
 var _foot := HBoxContainer.new()
 ## Goes that many tabs on; not valid on a screen without tabs.
@@ -101,6 +109,12 @@ func _init(save: Dictionary, input: PlayerInput, drive: Drive, landmarks: Array)
 	tally.add_theme_stylebox_override("panel", Look.slant(BACK))
 	tally.add_child(_tally)
 	side.add_child(tally)
+	var alarm := PanelContainer.new()
+	alarm.add_theme_stylebox_override("panel", Look.panel(BACK, 4, 28.0))
+	_trouble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	alarm.add_child(_trouble)
+	alarm.visible = false
+	side.add_child(alarm)
 	_details.custom_minimum_size.x = DETAILS
 	_details.add_theme_stylebox_override("panel", Look.panel(BACK, 4, 28.0))
 	side.add_child(_details)
@@ -172,6 +186,11 @@ func back() -> void:
 func _ask(about: String, called: String, does: Callable) -> void:
 	_asked = { words = _t.ask[about], called = called, does = does, row = _focused(), top = _scroll.scroll_vertical if _scroll else 0 }
 	_redraw(true)
+
+
+## Asks whether to leave the game, and says so if progress would be lost.
+func ask_exit() -> void:
+	_ask("exit_unsaved" if trouble else "exit", "", func() -> void: exit_asked.emit())
 
 
 ## Shows the screen under the question again, as it was.
@@ -350,7 +369,7 @@ func _draw_main() -> void:
 			from = l.name
 	_column.add_child(_big(_t.drive, func() -> void: drive_asked.emit(_save.spawn), from))
 	_links()
-	_column.add_child(_button(_t.exit, _ask.bind("exit", "", func() -> void: exit_asked.emit()), "exit"))
+	_column.add_child(_button(_t.exit, ask_exit, "exit"))
 
 
 func _draw_pause() -> void:

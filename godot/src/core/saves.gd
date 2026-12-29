@@ -1,7 +1,7 @@
 class_name Saves
 extends RefCounted
 ## Keeps scores and settings between visits, in one JSON file (GDD 12.4). When it cannot be written, the game plays on
-## and keeps nothing.
+## and every write() tries again.
 
 const FILE := "user://save.json"
 const VERSION := 2
@@ -15,9 +15,11 @@ enum State { OK, DAMAGED, NEWER }
 ## lessons (finished) and drives (begun, counted only while the key list still shows by itself).
 var data: Dictionary
 
+## Why nothing is being kept, by its name in `save_trouble` in ui_strings.json: write or newer; empty while all is well.
+var problem := ""
+
 var _file: String
 var _last := ""
-var _stopped := false
 
 
 ## Opens the save; never fails.
@@ -29,7 +31,8 @@ func _init(file := FILE) -> void:
 	var got := read(text)
 	data = got.data
 	if got.state == State.NEWER:
-		_stop("they were saved by a newer version of the game")
+		problem = "newer"
+		push_warning("Nothing is being saved: the save is from a newer version of the game")
 	elif got.state == State.DAMAGED:
 		var copy := FileAccess.open(file + ".damaged", FileAccess.WRITE)
 		if copy:
@@ -77,24 +80,26 @@ static func read(text: String) -> Dictionary:
 
 ## Writes `data` if it changed since the last call. The old file stays until the new one is whole.
 func write() -> void:
-	if _stopped:
+	if problem == "newer":
 		return
 	var out := data.duplicate()
 	out.version = VERSION
 	var text := JSON.stringify(out, "\t")
 	if text == _last:
 		return
-	_last = text
 	var f := FileAccess.open(_file + ".new", FileAccess.WRITE)
 	if f == null or not f.store_string(text):
-		_stop("error %d" % FileAccess.get_open_error())
+		_fail(FileAccess.get_open_error())
 		return
 	f.close()
 	if FileAccess.file_exists(_file):
 		DirAccess.rename_absolute(_file, _file + ".old")
 	var failed := DirAccess.rename_absolute(_file + ".new", _file)
 	if failed:
-		_stop("error %d" % failed)
+		_fail(failed)
+		return
+	_last = text
+	problem = ""
 
 
 ## Puts points made under older scoring rules aside, with the medals they earned, so new bests start at 0. Links, seconds,
@@ -112,9 +117,10 @@ func retire(challenges: Array[Challenge]) -> void:
 			scores.zones.erase(c.name)
 
 
-func _stop(why: String) -> void:
-	push_warning("Scores and settings are not being saved: " + why)
-	_stopped = true
+func _fail(error: Error) -> void:
+	if problem == "": # once, not at every try
+		push_warning("Scores and settings are not being saved: error %d" % error)
+	problem = "write"
 
 
 static func _dict(v: Variant) -> Dictionary:

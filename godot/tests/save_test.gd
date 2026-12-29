@@ -79,12 +79,30 @@ func test_a_write_cut_short_falls_back_to_the_file_before() -> void:
 	assert_int(Saves.new(FILE).data.lessons).is_equal(2)
 
 
+func test_a_failed_write_is_reported_and_tried_again() -> void:
+	var save := Saves.new(FILE)
+	save.data.lessons = 1
+	save.write()
+	assert_str(save.problem).is_empty()
+	DirAccess.make_dir_absolute(FILE + ".new") # a folder in the way
+	save.data.lessons = 2
+	save.write()
+	save.write()
+	DirAccess.remove_absolute(FILE + ".new")
+	assert_str(save.problem).is_equal("write")
+	assert_int(Saves.new(FILE).data.lessons).is_equal(1)
+	save.write() # nothing changed since, and still it is written
+	assert_str(save.problem).is_empty()
+	assert_int(Saves.new(FILE).data.lessons).is_equal(2)
+
+
 func test_a_save_from_a_newer_version_is_left_alone() -> void:
 	var text := '{"version":99,"more":1}'
 	_put(text)
 	var save := Saves.new(FILE)
 	_change(save.data)
 	save.write()
+	assert_str(save.problem).is_equal("newer")
 	assert_str(FileAccess.get_file_as_string(FILE)).is_equal(text)
 
 

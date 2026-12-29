@@ -4,6 +4,7 @@ extends Node3D
 ## player asks for.
 
 const SAVE_EVERY_S := 2.0
+const WARN_S := 10.0
 ## Inside the garage, near enough to open its menu, m.
 const BAY_M := 9.0
 const VOLUME_STEP := 0.1
@@ -92,7 +93,7 @@ func _build() -> void:
 		_go())
 	menu.show_asked.connect(_show_car)
 	menu.turn_asked.connect(camera.turn)
-	menu.exit_asked.connect(_quit)
+	menu.exit_asked.connect(_exit)
 	menu.settings_changed.connect(_apply_settings)
 	menu.setup_changed.connect(_apply_setup)
 	menu.looks_changed.connect(_apply_looks)
@@ -125,6 +126,30 @@ func _keep() -> void:
 			_records(c)[c.name] = c.best
 	_data.lessons = drive.lessons
 	_saves.write()
+	_tell_saving()
+
+
+## Says it when saving fails, and when it works again.
+func _tell_saving() -> void:
+	var trouble: String = _text.save_trouble.get(_saves.problem, "")
+	if trouble == menu.trouble:
+		return
+	menu.trouble = trouble
+	if trouble:
+		hud.warn(trouble, WARN_S)
+	else:
+		hud.warn("", 0.0)
+		hud.announce(_text.save_works, 5.0)
+
+
+## Leaves from the menu, but asks once more if the last write failed after the player was told all is saved.
+func _exit() -> void:
+	var knew := menu.trouble != ""
+	_keep()
+	if menu.trouble and not knew:
+		menu.ask_exit()
+	else:
+		_quit()
 
 
 func _records(c: Challenge) -> Dictionary:
@@ -175,6 +200,8 @@ func _go() -> void:
 	menu.close()
 	if camera.showcase: # a new drive, not a pause
 		_show_keys_at_first()
+		if menu.trouble:
+			hud.warn(menu.trouble, WARN_S)
 	camera.showcase = false
 	camera.snap()
 	_input.in_menu = false
