@@ -1,7 +1,8 @@
 // Most players start on a keyboard, so slides must be catchable with on/off keys at ordinary reaction times.
 import { describe, expect, it } from 'vitest';
 import type { Simulation } from '../../../src/app/Simulation';
-import { deg, keyboard, launchTo, makeSim } from '../../support/keys';
+import { readSettings } from '../../../src/core/Settings';
+import { deg, keyboard, launchTo, makeSim, type Keys } from '../../support/keys';
 
 interface Player { reaction: number; anticipation: number; handbrakeSteps: number; liftAngle: number }
 
@@ -42,5 +43,44 @@ describe('keyboard drifting without the assist', () => {
     const { spins, drifting } = await drives(reaction, anticipation);
     expect(spins).toBe(0);
     expect(drifting).toBeGreaterThan(0.6);
+  });
+});
+
+/** Largest angle, degrees, over 5 s of gas and full left, then `after` from when the player, 0.25 s late, sees a slide. */
+async function ordinary(speed: number, after: (angle: number) => Keys): Promise<number> {
+  const sim = await makeSim(), keys = keyboard(), seen: number[] = [];
+  sim.vehicle.steering.assist = readSettings().assist;
+  launchTo(sim, speed);
+  let slid = false, most = 0;
+  for (let i = 0; i < 300; i++) {
+    seen.push(deg(sim.vehicle.driftAngle));
+    const angle = seen[Math.max(0, i - 15)];
+    slid ||= angle > 15;
+    keys.step(sim, slid ? after(angle) : { left: true, gas: true });
+    most = Math.max(most, Math.abs(deg(sim.vehicle.driftAngle)));
+  }
+  sim.dispose();
+  return most;
+}
+
+describe('an ordinary keyboard player, with the settings the game starts with', () => {
+  const speeds = [10, 12, 14, 16, 18, 20, 23, 28];
+
+  it.each(speeds)('does not spin at %i m/s after letting go of the keys', async speed => {
+    expect(await ordinary(speed, () => ({}))).toBeLessThan(85);
+  });
+
+  it.each(speeds)('does not spin at %i m/s, either way, after lifting and holding the opposite key', async speed => {
+    expect(await ordinary(speed, angle => ({ right: angle > 5 }))).toBeLessThan(85);
+  });
+
+  it('still drifts for long when steering with care: the assist does not end slides', async () => {
+    const { spins, drifting } = await drives(12, 0.3, readSettings().assist);
+    expect(spins).toBe(0);
+    expect(drifting).toBeGreaterThan(0.6);
+  });
+
+  it.each(speeds)('can still start a slide at %i m/s with gas alone', async speed => {
+    expect(await ordinary(speed, () => ({ left: true, gas: true }))).toBeGreaterThan(25);
   });
 });

@@ -31,9 +31,9 @@ describe('SaveManager', () => {
   });
 
   it('replaces only the bad values', () => {
-    const { data, state } = readSave({ version: 1, settings: { volume: 9, muted: 'yes', assist: true, quality: 'toString' }, scores: { combo: -4, zones: { a: 'x', b: 12, c: NaN } } });
+    const { data, state } = readSave({ version: 1, settings: { volume: 9, muted: 'yes', assist: false, quality: 'toString' }, scores: { combo: -4, zones: { a: 'x', b: 12, c: NaN } } });
     expect(state).toBe('ok');
-    expect(data).toEqual({ ...fresh, settings: { ...fresh.settings, assist: true }, scores: { combo: 0, zones: { b: 12 }, times: {} } });
+    expect(data).toEqual({ ...fresh, settings: { ...fresh.settings, assist: false }, scores: { combo: 0, zones: { b: 12 }, times: {} } });
     const odd = readSave({ version: 2, keys: { camera: 'KeyX', zone: ['KeyB'] }, pad: { reset: 99, zone: 4 }, found: ['yard', 'yard', 5], setup: { rear_grip: 40, front_grip: 1.1 }, setups: ['x', { name: '' }, { name: 'ok' }], look: 7, spawn: 1, lessons: -1 }).data;
     expect(odd).toEqual({ ...fresh, keys: { zone: ['KeyB'] }, pad: { zone: 4 }, found: ['yard'], setup: { ...fresh.setup, front_grip: 1.1 }, setups: [{ name: 'ok', setup: fresh.setup }] });
   });

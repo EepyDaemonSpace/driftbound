@@ -16,7 +16,7 @@
   ],
   "driving": [
     { "id": "automatic", "name": "Automatic gearbox", "default": true },
-    { "id": "assist", "name": "Steering assist", "default": false, "hint": "Adds part of the countersteer in a slide. Scores count the same with any assist." },
+    { "id": "assist", "name": "Steering assist", "default": true, "hint": "Does most of the countersteering in a slide. Off is harder and spins more easily. Scores count the same with any assist." },
     { "id": "smooth_throttle", "name": "Throttle smoothing", "default": false, "hint": "The accelerator comes on more slowly." },
     { "id": "abs", "name": "Brake assist", "default": false, "hint": "Eases the brakes when a wheel is about to lock. The handbrake still locks the rear." },
     { "id": "drift_guide", "name": "Drift angle guide", "default": false, "hint": "Shows your angle against the best scoring range." },

@@ -57,7 +57,7 @@ oscillate, worst near a standstill. The GDD fixes the step at 60 Hz to start and
 - Wheel speed is solved implicitly. Clutch and differential are friction couplings limited by their capacity.
 - The tire is one normalized combined-slip curve (`TireModel`): peak at slip 1, then a slow fall, so slides stay catchable.
 - In a slide the steering limit opens on the countersteer side. That gives reach, not steering: with no input the wheels
-  point straight. The stability assist is separate, off by default and shown on the HUD.
+  point straight. The stability assist is separate, on by default, optional and shown on the HUD.
 
 ## Alternatives Considered
 

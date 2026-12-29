@@ -8,7 +8,7 @@ import type { VehicleDefinition } from './VehicleConfig';
 export class Steering {
   /** Front wheel angle, radians, positive left. */
   angle = 0;
-  /** Optional stability assist, off by default: adds part of the countersteer angle to the input. */
+  /** Optional stability assist, off until the player's settings are applied: adds most of the countersteer angle to the input. */
   assist = false;
 
   constructor(private readonly s: VehicleDefinition['steering']) {}

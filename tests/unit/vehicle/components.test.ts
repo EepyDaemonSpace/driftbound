@@ -101,7 +101,7 @@ describe('Steering', () => {
   it('adds countersteer only when the assist is switched on', () => {
     const s = new Steering(coupe.steering);
     s.assist = true;
-    expect(settle(s, 0, 25, 30 * DEG)).toBeCloseTo(18, 1);
+    expect(settle(s, 0, 25, 30 * DEG)).toBeCloseTo(car().steering.assist_strength * 30, 1);
   });
 });
 

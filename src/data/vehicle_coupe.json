@@ -28,7 +28,7 @@
     "load_sensitivity": 0.08,
     "min_slip_speed_mps": 3,
     "front_grip_scale": 1.0,
-    "rear_grip_scale": 1.08,
+    "rear_grip_scale": 1.10,
     "front_side_scale": 1, "rear_side_scale": 1, "front_drive_scale": 1, "rear_drive_scale": 1
   },
   "engine": {
@@ -64,7 +64,7 @@
     "high_speed_angle_deg": 5,
     "half_speed_mps": 9,
     "rate_degps": 480,
-    "assist_strength": 0.6,
+    "assist_strength": 0.9,
     "assist_min_speed_mps": 5
   },
   "aero": { "drag": 0.42, "downforce": 0.25 }

@@ -99,7 +99,7 @@ test('keeps settings and the best combo across a reload', async ({ page }) => {
   });
   await page.evaluate(() => { for (const k of ['KeyM', 'KeyT', 'KeyH', 'Minus']) { window.game!.press(k); window.game!.step(1, false); } window.game!.step(400, false); });
   const before = await read();
-  expect(before).toMatchObject({ automatic: false, assist: true });
+  expect(before).toMatchObject({ automatic: false, assist: false });
   expect(before.bank).toMatch(/[1-9]/);
   const stored = () => page.evaluate(() => new Promise<unknown>(done => {
     const open = indexedDB.open('driftbound');
