@@ -2,7 +2,13 @@
 
 [ext_resource type="Shader" path="res://assets/materials/foliage.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/plants/plants.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/plants/plants_normal.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/plants/bark.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/plants/bark_normal.png" id="5"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/picture = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/bark = ExtResource("4")
+shader_parameter/bark_relief = ExtResource("5")
