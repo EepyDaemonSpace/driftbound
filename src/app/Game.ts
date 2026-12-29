@@ -64,7 +64,7 @@ export class Game implements MenuHost {
     this.input = new InputManager(window, this.save);
     this.audio = new AudioManager(window, squeal, own);
     this.horizon = new Horizon(this.sim.surfaces.terrain ? (x, z) => this.sim.surfaces.height(x, z) : null, renderer.shadowDistance);
-    this.course = new CourseView(renderer.app, this.sim.course, this.sim.surfaces, renderer.sky, this.horizon, this.streamer);
+    this.course = new CourseView(renderer.app, this.sim.course, this.sim.surfaces, renderer.sky, this.horizon, this.streamer, renderer.groundDetail);
     new BuildingView(renderer.app, this.sim.course, this.sim.surfaces, renderer.sky);
     this.sky = renderer.paintsSky ? new SkyView(renderer.app, renderer.toSun) : null;
     this.scenery = new SceneryView(renderer.app, this.sim.course, this.sim.surfaces, this.sim.plants, renderer.scenery, this.horizon, this.streamer);
@@ -77,12 +77,16 @@ export class Game implements MenuHost {
     this.stats = { fps: 0, physicsMs: 0, backend: renderer.backend };
     this.restore();
     this.camera.snap(this.heading, this.sim.vehicle.position);
+    this.streamer.loadAll();
+    renderer.warmUp();
     this.draw(1 / 60);
+    renderer.app.render(); // over the picture the warm-up left
   }
 
   get paused(): boolean { return this.menu.screen !== null; }
   get challenges(): Challenge[] { return this.sim.challenges; }
   get landmarks(): NonNullable<typeof this.sim.course.landmarks> { return this.sim.course.landmarks ?? []; }
+  get chip(): string { return this.renderer.chip; }
   get stale(): boolean { return this.needNewStart() !== this.started; }
 
   /** Opens a menu over the game, which stops. */

@@ -36,4 +36,13 @@ describe('Streamer', () => {
     for (let k = 0; k < 6; k++) for (let i = 0; i < 40; i++) s.update(500 + (k % 2 ? 40 - i : i), 0, k % 2 ? -1 : 1, 0);
     expect(log.length - length).toBeLessThan(8);
   });
+
+  it('loads the whole map when asked, and goes back to what is near on the next frame', () => {
+    const { s, on } = row(100);
+    s.update(0, 0, 1, 0);
+    s.loadAll();
+    expect(on()).toHaveLength(101);
+    s.update(0, 0, 1, 0);
+    expect(on().every(x => Math.abs(x) <= 180)).toBe(true);
+  });
 });

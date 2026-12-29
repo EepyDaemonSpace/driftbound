@@ -7,12 +7,15 @@ import { randomFrom } from '../utils/math';
 import settings from '../data/app_settings.json';
 import type { Horizon, Spot } from './Horizon';
 import type { Streamer } from './Streamer';
+import { grainOf, wear, type Grain } from './groundTextures';
 import { bumps, enlarge, normalPixels } from './surfaceMaps';
 
 // Flat layers sit just below y = 0, where the physics ground is, a little apart so they never flicker.
 const LAYER = { base: -0.09, road: -0.06, pad: -0.03, paint: 0 };
 const TILE = 8;
 const MAP_SIZE = 256;
+/** Stretch of ground that the picture of the wear covers and that of the grain, and their pixels. */
+const WEAR_M = 24, WEAR_SIZE = 1024, GRAIN_M = 1.6, GRAIN_SIZE = 512;
 /** The ground is drawn in squares this wide, so those out of view or behind a hill cost nothing. */
 const SQUARE_M = 100;
 
@@ -30,11 +33,12 @@ interface Ground { positions: number[]; normals: number[]; uvs: number[]; colors
 export class CourseView {
   private readonly cones: Entity[] = [];
   private readonly materials = new Map<SurfaceId, StandardMaterial>();
+  private readonly grains = new Map<SurfaceId, Grain>();
   /** Everything flat, by material and then by square of land: one draw call each. */
   private readonly ground = new Map<StandardMaterial, Map<number, Ground>>();
   private readonly squares: { spot: Spot; instance: MeshInstance | null }[] = [];
 
-  constructor(private readonly app: AppBase, course: CourseDefinition, private readonly surfaces: SurfaceQuery, private readonly sky: Texture, horizon: Horizon, private readonly streamer: Streamer) {
+  constructor(private readonly app: AppBase, course: CourseDefinition, private readonly surfaces: SurfaceQuery, private readonly sky: Texture, horizon: Horizon, private readonly streamer: Streamer, private readonly detail = 1) {
     const paint = this.flatMaterial('#e8e6dc', 0.7);
     this.land(this.surface(course.base_surface as SurfaceId));
     for (const r of surfaces.roads) {
@@ -94,41 +98,35 @@ export class CourseView {
     return m;
   }
 
-  private dataTexture(pixels: Uint8Array): Texture {
+  private pixels(pixels: Uint8Array, size = MAP_SIZE): Texture {
     const t = new Texture(this.app.graphicsDevice, {
-      width: MAP_SIZE, height: MAP_SIZE, format: PIXELFORMAT_RGBA8, mipmaps: true, addressU: ADDRESS_REPEAT, addressV: ADDRESS_REPEAT, levels: [pixels],
+      width: size, height: size, format: PIXELFORMAT_RGBA8, mipmaps: true, addressU: ADDRESS_REPEAT, addressV: ADDRESS_REPEAT, levels: [pixels],
     });
     t.anisotropy = 8;
     return t;
   }
 
-  /** Speckled, bumpy material: without some texture the ground gives no sense of speed. */
+  /** Worn ground with stones or blades in it: without some texture the ground gives no sense of speed. */
   private surface(id: SurfaceId): StandardMaterial {
     const made = this.materials.get(id);
     if (made) return made;
-    const size = MAP_SIZE, look = SURFACES[id], canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!;
-    canvas.width = canvas.height = size;
-    ctx.fillStyle = look.color;
-    ctx.fillRect(0, 0, size, size);
-    const random = randomFrom(1);
-    for (let i = 0; i < 5000; i++) {
-      const paved = id === 'asphalt' || id === 'wet_asphalt', s = paved ? 1 + random() : 2 + random() * 5;
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,255,255'},${(0.05 + random() * 0.09) * (paved ? 0.7 : 1)})`;
-      ctx.fillRect(random() * size, random() * size, s, s);
-    }
-    const texture = new Texture(this.app.graphicsDevice, { width: size, height: size, mipmaps: true });
-    texture.anisotropy = 8;
-    texture.setSource(canvas);
-    const m = this.pbr(look.roughness);
-    m.diffuseMap = texture;
+    const size = MAP_SIZE, fine = GRAIN_SIZE * this.detail, wide = WEAR_SIZE * this.detail, look = SURFACES[id], kind = id === 'wet_asphalt' ? 'asphalt' : id, { height, tone } = this.grains.get(kind) ?? grainOf(kind, fine), m = this.pbr(look.roughness);
+    this.grains.set(kind, { height, tone });
+    const color = [1, 3, 5].map(i => parseInt(look.color.slice(i, i + 2), 16)), grain = new Uint8Array(tone.length * 4).fill(255), light = tone.reduce((sum, t) => sum + t ** 2.2, 0) / tone.length;
+    tone.forEach((t, i) => grain.fill(t * 255, i * 4, i * 4 + 3));
+    m.diffuse = new Color(1, 1, 1).mulScalar(light ** (-1 / 2.2)); // so the grain changes the detail and not how bright the ground is
+    m.diffuseMap = this.pixels(wear(id, color, wide), wide);
+    m.diffuseMapTiling = new Vec2(TILE / WEAR_M, TILE / WEAR_M);
+    m.diffuseDetailMap = this.pixels(grain, fine);
+    m.diffuseDetailMapTiling = new Vec2(TILE / GRAIN_M, TILE / GRAIN_M);
     m.diffuseVertexColor = true;
-    m.normalMap = this.dataTexture(normalPixels(bumps(size, look.bump_blur, random), size, look.bump));
-    m.normalMapTiling = new Vec2(4, 4); // finer than the color speckle: about 8 mm per pixel
+    m.normalMap = this.pixels(normalPixels(height, fine, look.bump), fine);
+    m.normalMapTiling = m.diffuseDetailMapTiling;
     if (id === 'wet_asphalt') { // smooth puddles between damp patches
-      const water = enlarge(bumps(16, 1, random), 16, size / 16), pixels = new Uint8Array(size * size * 4).fill(255);
+      const water = enlarge(bumps(16, 1, randomFrom(1)), 16, size / 16), pixels = new Uint8Array(size * size * 4).fill(255);
       water.forEach((h, i) => { pixels[i * 4] = 255 * Math.min(1, Math.max(0, (h - 0.45) * 6)); });
       m.gloss = 0.95;
-      m.glossMap = this.dataTexture(pixels.map((v, i) => i % 4 ? v : 255 * (1 - look.roughness) + v * look.roughness));
+      m.glossMap = this.pixels(pixels.map((v, i) => i % 4 ? v : 255 * (1 - look.roughness) + v * look.roughness));
       m.glossMapChannel = 'r';
     }
     m.update();

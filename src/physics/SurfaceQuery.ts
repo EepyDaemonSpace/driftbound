@@ -187,7 +187,14 @@ export class SurfaceQuery {
   roadGap(x: number, z: number): number { return Math.min(Infinity, ...this.roads.map(r => nearest(r, x, z).away - r.halfWidth)); }
 
   /** True within `gap` meters of a retaining wall. */
-  nearWall(x: number, z: number, gap: number): boolean { return this.walls.some(w => w.some(p => Math.hypot((p.x + p.backX) / 2 - x, (p.z + p.backZ) / 2 - z) < Math.hypot(p.backX - p.x, p.backZ - p.z) / 2 + gap)); }
+  nearWall(x: number, z: number, gap: number): boolean {
+    this.wallSpots ??= this.walls.map(w => { // the box first: this is asked for every tuft of grass
+      const spots = w.map(p => ({ x: (p.x + p.backX) / 2, z: (p.z + p.backZ) / 2, r: Math.hypot(p.backX - p.x, p.backZ - p.z) / 2 })), most = (f: (p: typeof spots[0]) => number): number => Math.max(...spots.map(f));
+      return { spots, x0: -most(p => p.r - p.x), x1: most(p => p.x + p.r), z0: -most(p => p.r - p.z), z1: most(p => p.z + p.r) };
+    });
+    return this.wallSpots.some(w => x > w.x0 - gap && x < w.x1 + gap && z > w.z0 - gap && z < w.z1 + gap && w.spots.some(p => Math.hypot(p.x - x, p.z - z) < p.r + gap));
+  }
+  private wallSpots?: { spots: { x: number; z: number; r: number }[]; x0: number; x1: number; z0: number; z1: number }[];
 
   onAnyPad(x: number, z: number): boolean { return this.course.pads.some(p => inPad(p, x, z)); }
 

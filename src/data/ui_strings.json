@@ -1,4 +1,5 @@
 {
+  "plate": { "top": "DRIFT 330", "number": "15-86" },
   "garage_sign": "DRIFTBOUND GARAGE",
   "station_sign": "MILL ROAD SERVICE",
   "loading": "Loading…",
@@ -63,6 +64,8 @@
     "sections": { "graphics": "Graphics", "sound": "Sound", "driving": "Driving", "camera": "Camera", "display": "Display" },
     "on": "On", "off": "Off",
     "reload": "Load the game again to use the new graphics settings.", "reload_do": "Reload now",
+    "chip": "Running on:",
+    "chip_slow": "This is a slow chip built into the processor. If the computer also has a graphics card, choose it for this browser in Windows under Settings, System, Display, Graphics, then restart the browser.",
     "defaults": "Reset to defaults",
     "keyboard": "Keyboard", "gamepad": "Gamepad", "waiting": "Press…", "controls_hint": "Choose a key or button, then press the new one. Esc cancels, and always opens the menu.",
     "no_pad": "No gamepad found. Press a button on it to wake it up.",

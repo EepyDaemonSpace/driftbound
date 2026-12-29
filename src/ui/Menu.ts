@@ -28,6 +28,8 @@ export interface MenuHost {
   settingsChanged(): void;
   setupChanged(): void;
   looksChanged(): void;
+  /** The graphics chip in use. */
+  readonly chip: string;
   /** True when a changed setting waits for loading the game again. */
   readonly stale: boolean;
   reload(): void;
@@ -36,6 +38,9 @@ export interface MenuHost {
 
 /** A number as its setting shows it. */
 export const shown = (v: number, unit = '', step = 1): string => (unit === '%' ? `${Math.round(v * 100)}%` : `${v.toFixed(Number.isInteger(step) ? 0 : 2)}${unit}`);
+
+/** True for a slow graphics chip built into the processor. shortcut: knows Intel's only, add AMD's when a player reports one. */
+export const builtIn = (chip: string): boolean => /intel/i.test(chip) && !/arc|hpg/i.test(chip);
 
 /** Every menu (GDD 11.1, 11.3, 11.4): plain page elements, for mouse, keyboard and gamepad. */
 export class Menu {
@@ -149,7 +154,8 @@ export class Menu {
 
   private settings(): Node[] {
     const tabs = el('div', 'tabs', ...(Object.keys(t.sections) as (keyof typeof t.sections)[]).map(s => this.choice(t.sections[s], this.section === s, () => { this.section = s; this.draw(); })));
-    const out: Node[] = [tabs, el('div', 'scroll', ...SECTIONS[this.section].map(s => this.setting(s)), this.defaults(SECTIONS[this.section]))];
+    const chip = this.section === 'graphics' && this.host.chip ? [el('p', 'hint', `${t.chip} ${this.host.chip}. ${builtIn(this.host.chip) ? t.chip_slow : ''}`)] : [];
+    const out: Node[] = [tabs, el('div', 'scroll', ...chip, ...SECTIONS[this.section].map(s => this.setting(s)), this.defaults(SECTIONS[this.section]))];
     if (this.host.stale) out.push(el('div', 'notice', el('span', '', t.reload), this.button(t.reload_do, () => this.host.reload())));
     return out;
   }

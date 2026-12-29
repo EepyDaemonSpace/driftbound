@@ -107,7 +107,7 @@ test('keeps settings and the best combo across a reload', async ({ page }) => {
   }));
   await expect.poll(stored, { timeout: 15_000 }).toBe(before.volume); // software drawing holds the save up
   await page.reload();
-  await expect.poll(() => page.evaluate(() => typeof window.game?.step), { timeout: 30_000 }).toBe('function');
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step), { timeout: 45_000 }).toBe('function');
   expect(await read()).toEqual(before);
   await expect(page.locator('.help')).toBeHidden();
   expect(errors).toEqual([]);
@@ -126,7 +126,6 @@ test('the first key press starts the sound, pause silences it, N mutes it', asyn
     AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) { if (to === ctx.destination) connect.call(this, tap); return connect.call(this, to); } as typeof AudioNode.prototype.connect;
     Object.assign(window, { loudness: () => { tap.getFloatTimeDomainData(data); return Math.max(...data.map(Math.abs)); } });
   });
-  test.setTimeout(60_000); // software drawing in real time is slow
   const errors = await open(page, 'renderer=webgl2&quality=low&scene=play');
   const loudness = () => page.evaluate(() => (window as unknown as { loudness(): number }).loudness());
   expect(await loudness()).toBe(0);
@@ -233,7 +232,7 @@ test('settings, a new key and a tuned car take effect and outlive a reload', asy
   }));
   await expect.poll(stored, { timeout: 15_000 }).toBe('red');
   await page.reload();
-  await expect.poll(() => page.evaluate(() => typeof window.game?.step), { timeout: 30_000 }).toBe('function');
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step), { timeout: 45_000 }).toBe('function');
   await page.getByRole('button', { name: 'Garage' }).click();
   await expect(page.getByRole('button', { name: 'Mine <b>', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape'); await step();

@@ -1,6 +1,6 @@
 import {
   AppBase, AppOptions, CameraComponentSystem, Color, ContainerHandler, Entity, FILLMODE_FILL_WINDOW, FOG_LINEAR, LightComponentSystem,
-  MaterialHandler, RESOLUTION_AUTO, RenderComponentSystem, RenderHandler, SHADOW_PCF5_32F, TONEMAP_NEUTRAL, TextureHandler, createGraphicsDevice, type Texture, type Vec3,
+  MaterialHandler, RESOLUTION_AUTO, RenderComponentSystem, type RenderComponent, RenderHandler, SHADOW_PCF5_32F, TONEMAP_NEUTRAL, TextureHandler, createGraphicsDevice, type Texture, type Vec3, Vec4,
 } from 'playcanvas';
 import type { Settings } from '../core/Settings';
 import settings from '../data/app_settings.json';
@@ -22,6 +22,9 @@ export class Renderer {
   /** How much scenery this quality level can afford. */
   scenery = settings.quality.medium.scenery;
 
+  /** How large the pictures of the ground are, as a share of the full size. */
+  groundDetail = 1;
+
   /** Whether the game must draw the painted sky; otherwise the effects draw one with volumetric clouds. */
   paintsSky = true;
 
@@ -33,6 +36,32 @@ export class Renderer {
 
   /** The backend in use; `backends` are tried in order. */
   get backend(): string { return this.app.graphicsDevice.deviceType; }
+
+  /** The graphics chip the browser gave the game, as far as it says. */
+  get chip(): string {
+    const { gpuAdapter, unmaskedRenderer } = this.app.graphicsDevice as unknown as { gpuAdapter?: { info: { vendor: string; architecture: string; description: string } }; unmaskedRenderer?: string }, info = gpuAdapter?.info;
+    return info ? info.description || `${info.vendor} ${info.architecture}` : unmaskedRenderer ?? '';
+  }
+
+  /**
+   * Draws one small piece of every kind there is, in sight or not. The graphics driver builds its programs the first time
+   * something is drawn, which would otherwise stop the game for up to two seconds in the middle of a drive.
+   */
+  warmUp(): void {
+    const kinds = new Set<string>(), all = (this.app.root.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances.map(m => {
+      const kind = [m.material!.id, m.mesh!.vertexBuffer.format.renderingHash, m.instancingCount > 0, r.castShadows, r.receiveShadows].join(), first = !kinds.has(kind), { visible, cull, instancingCount } = m;
+      kinds.add(kind);
+      m.visible = first;
+      m.cull = !first;
+      if (instancingCount > 0) m.instancingCount = 1;
+      return (): void => { m.visible = visible; m.cull = cull; if (instancingCount > 0) m.instancingCount = instancingCount; };
+    }));
+    const view = this.camera.camera!, whole = view.rect.clone();
+    if (this.paintsSky) view.rect = new Vec4(0, 0, 0.1, 0.1); // small is enough, and quick; the effects would build all their pictures anew
+    this.app.render();
+    view.rect = whole;
+    for (const restore of all) restore();
+  }
 
   static async create(canvas: HTMLCanvasElement, backends: Backend[], own: Settings): Promise<Renderer> {
     const device = await createGraphicsDevice(canvas, { deviceTypes: backends, antialias: own.anti_alias, powerPreference: 'high-performance' });
@@ -46,7 +75,7 @@ export class Renderer {
     app.setCanvasFillMode(FILLMODE_FILL_WINDOW);
     app.setCanvasResolution(RESOLUTION_AUTO);
     addEventListener('resize', () => app.resizeCanvas());
-    app.scene.ambientLight = new Color(0.42, 0.47, 0.55);
+    app.scene.ambientLight = new Color(0.58, 0.63, 0.66); // for plants, which take no light from the sky picture
 
     const camera = new Entity('camera');
     camera.addComponent('camera', { clearColor: SKY, nearClip: 0.3, farClip: 700, toneMapping: TONEMAP_NEUTRAL });
@@ -85,6 +114,7 @@ export class Renderer {
     const q = settings.quality[quality], light = this.sun.light!;
     this.smoke = { particles: q.particles, steps: q.smoke_steps };
     this.scenery = q.scenery;
+    this.groundDetail = q.ground_detail;
     light.shadowDistance = q.shadow_distance;
     light.numCascades = q.shadow_cascades; // the nearest part of the map covers only the car, so its shadow stays sharp
     light.cascadeDistribution = 0.7;

@@ -12,6 +12,9 @@ export interface Part { positions: number[]; normals: number[]; uvs: number[]; c
 
 /** A building in meters around its own middle, standing at y = 0, with its front toward -z. */
 export class Building {
+  /** `grimy`: the foot of its walls is darkened, by splashed rain and dust. Not for shapes placed at their height in the world. */
+  constructor(private readonly grimy = true) {}
+
   readonly mesh: Part = { positions: [], normals: [], uvs: [], colors: [], indices: [] };
 
   /** A flat face; its corners run counterclockwise seen from outside. `ridges` is the level axis the ridges are spaced along, for roofs. */
@@ -71,7 +74,8 @@ export class Building {
     part.positions.push(...p);
     part.normals.push(...n);
     part.uvs.push(...onSheet(finish, u, v));
-    part.colors.push(...[1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)), 255);
+    const clean = !this.grimy || Math.abs(n[1]) > 0.8 || finish === 'glass' || finish === 'lamp' ? 1 : 0.7 + 0.3 * Math.min(1, Math.max(0, p[1] / 1.6));
+    part.colors.push(...[1, 3, 5].map(i => Math.round(parseInt(color.slice(i, i + 2), 16) * clean)), 255);
   }
 }
 
@@ -97,10 +101,10 @@ export function gate(halfWidth: number): Building {
 /** The workshop: open at the front, wide enough to drive in. Its walls match the garage blocks in the world data. */
 export function garage(): Building {
   const b = new Building(), wall = '#c9cdc8', trim = '#2f3a44', red = '#b5472f', wood = '#8a6a48', hx = 12, front = -8, back = 8.3;
-  b.face('plain', [[-hx, -0.015, back], [hx, -0.015, back], [hx, -0.015, front], [-hx, -0.015, front]], '#9b9c98');
+  b.face('concrete', [[-hx, -0.015, back], [hx, -0.015, back], [hx, -0.015, front], [-hx, -0.015, front]], '#9b9c98');
   for (const s of [-1, 1]) {
     const x: Span = s < 0 ? [-hx, -hx + 0.6] : [hx - 0.6, hx];
-    b.box('plain', [x[0] - 0.03, x[1] + 0.03], [0, 0.9], [front, back], '#7c8286');
+    b.box('concrete', [x[0] - 0.03, x[1] + 0.03], [0, 0.9], [front, back], '#7c8286');
     b.box('ridged', x, [0.9, 5.4], [front, back], wall);
     for (const z of [-4.5, 0, 4.5]) { // high windows, seen from both sides
       b.box('plain', [x[0] - 0.06, x[1] + 0.06], [2.6, 4.2], [z - 1.4, z + 1.4], trim);
@@ -109,7 +113,7 @@ export function garage(): Building {
     }
     b.box('plain', [s < 0 ? -hx - 0.05 : hx - 0.65, s < 0 ? -hx + 0.65 : hx + 0.05], [0, 5.4], [front - 0.1, front + 0.35], trim);
   }
-  b.box('plain', [-hx, hx], [0, 0.9], [back - 0.62, back + 0.03], '#7c8286');
+  b.box('concrete', [-hx, hx], [0, 0.9], [back - 0.62, back + 0.03], '#7c8286');
   b.box('ridged', [-hx, hx], [0.9, 5.4], [back - 0.6, back], wall);
   b.box('plain', [-hx, hx], [4.5, 5.4], [front - 0.05, front + 0.3], trim);
   // Rolled-up shutter under the beam.
@@ -134,15 +138,25 @@ export function garage(): Building {
   b.box('plain', [4.55, 6.15], [0.05, 1.2], [6.65, 7.6], '#7e2c1d');
   for (const [x, z, n] of [[8, 7, 4], [9.1, 6.9, 5], [10.3, 7.1, 3], [-8.4, 7, 5], [-9.6, 7, 4], [-10.6, 6.9, 2]]) for (let i = 0; i < n; i++)
     b.round('plain', x, z, [[i * 0.23, 0.2], [i * 0.23 + 0.01, 0.29], [i * 0.23 + 0.06, 0.33], [i * 0.23 + 0.17, 0.33], [i * 0.23 + 0.22, 0.29], [i * 0.23 + 0.22, 0.19], [i * 0.23 + 0.1, 0.18]], 14, '#24262a');
+  // Fittings: gutters, pipes, vents, a cooler, warning stripes on the door posts and an extinguisher.
+  for (const s of [-1, 1]) {
+    b.beam([s * (hx + 0.62), 5.36, front - 0.5], [s * (hx + 0.62), 5.36, back + 0.5], 0.14, trim);
+    downpipe(b, s * (hx - 0.35), 5.4, back + 0.03, 1, trim);
+    for (let i = 0; i < 5; i++) b.box('plain', s < 0 ? [-hx - 0.07, -hx + 0.67] : [hx - 0.67, hx + 0.07], [0.2 + i * 0.2, 0.4 + i * 0.2], [front - 0.12, front + 0.37], i % 2 ? '#1d1f21' : '#d8a520');
+  }
+  for (const z of [-4, 0, 4]) vent(b, 0, 7.1, z);
+  for (const x of [-7, 7]) cooler(b, x, 3, back + 0.2, 1);
+  for (let y = 1; y < 5.4; y += 1.5) b.box('plain', [-hx + 0.6, hx - 0.6], [y, y + 0.08], [back - 0.66, back - 0.6], '#9aa1a5');
+  b.round('plain', 11.2, 7.3, [[0.9, 0.09], [1.4, 0.09], [1.46, 0.04], [1.55, 0.04]], 10, '#b3261c');
   return b;
 }
 
 /** A three-storey pagoda, about 24 m to the tip. */
 export function pagoda(): Building {
   const b = new Building(), post = '#8f2f22', plaster = '#ece6d6', tile = '#46525c', stone = '#9d9a90', gold = '#c39a3e';
-  b.box('plain', [-6.5, 6.5], [-6, 0.7], [-6.5, 6.5], stone);
-  b.box('plain', [-6.8, 6.8], [-6, 0.25], [-6.8, 6.8], '#86847b');
-  for (let i = 0; i < 4; i++) b.box('plain', [-1.6, 1.6], [-1, 0.7 - i * 0.175], [-6.5 - (i + 1) * 0.2, -6.5], stone);
+  b.box('concrete', [-6.5, 6.5], [-6, 0.7], [-6.5, 6.5], stone);
+  b.box('concrete', [-6.8, 6.8], [-6, 0.25], [-6.8, 6.8], '#86847b');
+  for (let i = 0; i < 4; i++) b.box('concrete', [-1.6, 1.6], [-1, 0.7 - i * 0.175], [-6.5 - (i + 1) * 0.2, -6.5], stone);
   [[0.7, 4.1, 3.6], [6.1, 3.3, 3], [11, 2.6, 2.7]].forEach(([y, half, tall], storey) => {
     b.box('plain', [-half, half], [y, y + tall], [-half, half], plaster);
     for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) {
@@ -166,6 +180,16 @@ export function pagoda(): Building {
   });
   b.round('plain', 0, 0, [[16.6, 0.45], [17, 0.5], [17.2, 0.16], [23.6, 0.05], [23.9, 0]], 10, gold);
   for (let i = 0; i < 7; i++) b.round('plain', 0, 0, [[18.2 + i * 0.6, 0.1], [18.22 + i * 0.6, 0.62 - i * 0.05], [18.32 + i * 0.6, 0.62 - i * 0.05], [18.34 + i * 0.6, 0.1]], 14, gold);
+  [[0.7, 4.1, 3.6], [6.1, 3.3, 3], [11, 2.6, 2.7]].forEach(([y, half, tall]) => { // lattice, and a lantern under each corner
+    for (const s of [-1, 1]) for (const m of [-1, 1]) {
+      const r = half + 0.08;
+      for (let i = -2; i <= 2; i++) { const p = m * half * 0.25 + i * half * 0.08; b.beam([p, y + 0.9, s * r], [p, y + tall - 0.8, s * r], 0.05, '#c9b78f'); b.beam([s * r, y + 0.9, p], [s * r, y + tall - 0.8, p], 0.05, '#c9b78f'); }
+      for (let h = y + 1.2; h < y + tall - 0.8; h += 0.45) { b.beam([m * half * 0.25 - half * 0.19, h, s * r], [m * half * 0.25 + half * 0.19, h, s * r], 0.05, '#c9b78f'); b.beam([s * r, h, m * half * 0.25 - half * 0.19], [s * r, h, m * half * 0.25 + half * 0.19], 0.05, '#c9b78f'); }
+      const c = half + 1.1;
+      b.beam([m * c, y + tall + 0.2, s * c], [m * c, y + tall - 0.35, s * c], 0.03, '#2b2622');
+      b.round('lamp', m * c, s * c, [[y + tall - 0.8, 0.09], [y + tall - 0.7, 0.17], [y + tall - 0.45, 0.17], [y + tall - 0.35, 0.09]], 10, '#ff9d4a');
+    }
+  });
   return b;
 }
 
@@ -177,7 +201,7 @@ function eaves(b: Building, y: number, top: number, edge: number, rise: number, 
   };
   for (let s = 0; s < 4; s++) for (let i = 0; i < across; i++) {
     const u0 = i / across * 2 - 1, u1 = (i + 1) / across * 2 - 1, ridges = s % 2 ? 'z' : 'x';
-    for (let k = 0; k < up; k++) b.face('ridged', [at(s, u1, k / up, 0), at(s, u0, k / up, 0), at(s, u0, (k + 1) / up, 0), at(s, u1, (k + 1) / up, 0)], tile, ridges);
+    for (let k = 0; k < up; k++) b.face('tiles', [at(s, u1, k / up, 0), at(s, u0, k / up, 0), at(s, u0, (k + 1) / up, 0), at(s, u1, (k + 1) / up, 0)], tile, ridges);
     b.face('plain', [at(s, u1, 0, 0.22), at(s, u0, 0, 0.22), at(s, u0, 0, 0), at(s, u1, 0, 0)], '#d9cfb8');
     b.face('plain', [at(s, u0, 0, 0.22), at(s, u1, 0, 0.22), at(s, u1, 0.55, 0.45 + rise * 0.4), at(s, u0, 0.55, 0.45 + rise * 0.4)], under);
   }
@@ -186,7 +210,7 @@ function eaves(b: Building, y: number, top: number, edge: number, rise: number, 
 /** A red and white radio mast, 42 m tall, in a fenced yard with a hut. */
 export function radioTower(): Building {
   const b = new Building(), levels = 9, top = 36, half = (y: number): number => 2.9 * (1 - y / top) ** 1.25 + 0.55, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
-  b.box('plain', [-5, 5], [-6, 0.12], [-5, 5], '#a3a199');
+  b.box('concrete', [-5, 5], [-6, 0.12], [-5, 5], '#a3a199');
   for (let k = 0; k < levels; k++) {
     const y0 = top * (k / levels) ** 0.85, y1 = top * ((k + 1) / levels) ** 0.85, r0 = half(y0), r1 = half(y1), color = k % 2 ? '#e9e7e0' : '#c23a2a', thick = 0.3 - k * 0.018;
     corners.forEach(([i, j], q) => {
@@ -195,7 +219,7 @@ export function radioTower(): Building {
       b.beam(d, e, thick * 0.7, color);
       b.beam(a, e, thick * 0.5, color);
       b.beam(c, d, thick * 0.5, color);
-      if (k === 0) b.box('plain', [i * r0 - 0.45, i * r0 + 0.45], [0, 0.6], [j * r0 - 0.45, j * r0 + 0.45], '#8d8b84');
+      if (k === 0) b.box('concrete', [i * r0 - 0.45, i * r0 + 0.45], [0, 0.6], [j * r0 - 0.45, j * r0 + 0.45], '#8d8b84');
     });
   }
   for (const y of [18, 29]) { // platforms
@@ -222,12 +246,12 @@ export function radioTower(): Building {
 /** A red barn with a two-pitched roof, its ridge along z. */
 export function barn(): Building {
   const b = new Building(), red = '#9a3b2c', white = '#e8e4d8', roof = '#6a6f73', hx = 6.5, hz = 11.5, eave = 5, knee: Span = [4.4, 8.2], peak = 10.2;
-  b.box('plain', [-hx - 0.15, hx + 0.15], [-6, 0.5], [-hz - 0.15, hz + 0.15], '#8f8c84');
+  b.box('concrete', [-hx - 0.15, hx + 0.15], [-6, 0.5], [-hz - 0.15, hz + 0.15], '#8f8c84');
   for (const s of [-1, 1]) {
     const side: Point[] = [[s * hx, 0.5, -hz], [s * hx, 0.5, hz], [s * hx, eave, hz], [s * hx, eave, -hz]];
-    b.face('ridged', s < 0 ? side : [...side].reverse(), red);
+    b.face('boards', s < 0 ? side : [...side].reverse(), red);
     const end: Point[] = [[-hx, 0.5, s * hz], [hx, 0.5, s * hz], [hx, eave, s * hz], [knee[0], knee[1], s * hz], [0, peak, s * hz], [-knee[0], knee[1], s * hz], [-hx, eave, s * hz]];
-    b.face('ridged', s > 0 ? end : [...end].reverse(), red);
+    b.face('boards', s > 0 ? end : [...end].reverse(), red);
     const over = hz + 0.6, slope = (x0: number, y0: number, x1: number, y1: number): void => {
       const q: Point[] = [[s * x0, y0, -over], [s * x1, y1, -over], [s * x1, y1, over], [s * x0, y0, over]];
       b.face('ridged', s > 0 ? q.reverse() : q, roof, 'z');
@@ -238,7 +262,7 @@ export function barn(): Building {
     slope(knee[0], knee[1], 0, peak);
     for (const x of [-hx, hx]) b.box('plain', [x - 0.14, x + 0.14], [0.5, eave], [s * hz - 0.14, s * hz + 0.14], white);
     const f = s * (hz + 0.08), door = (x0: number, x1: number, y0: number, y1: number): void => {
-      b.box('plain', [x0, x1], [y0, y1], [f - 0.05, f + 0.05], '#7f2f23');
+      b.box('boards', [x0, x1], [y0, y1], [f - 0.05, f + 0.05], '#7f2f23');
       for (const [p, q] of [[[x0, y0], [x1, y0]], [[x0, y1], [x1, y1]], [[x0, y0], [x0, y1]], [[x1, y0], [x1, y1]], [[x0, y0], [x1, y1]], [[x0, y1], [x1, y0]]]) b.beam([p[0], p[1], f + s * 0.08], [q[0], q[1], f + s * 0.08], 0.2, white);
     };
     door(-2.6, -0.05, 0.6, 4.3); door(0.05, 2.6, 0.6, 4.3); door(-0.9, 0.9, 6, 7.8);
@@ -250,13 +274,19 @@ export function barn(): Building {
   b.box('ridged', [-0.8, 0.8], [peak - 0.6, peak + 1], [-0.8, 0.8], white);
   for (const s of [-1, 1]) b.face('plain', s > 0 ? [[1.1, peak + 1, 1.1], [1.1, peak + 1, -1.1], [0, peak + 2, 0]] : [[-1.1, peak + 1, -1.1], [-1.1, peak + 1, 1.1], [0, peak + 2, 0]], roof);
   for (const s of [-1, 1]) b.face('plain', s > 0 ? [[-1.1, peak + 1, 1.1], [1.1, peak + 1, 1.1], [0, peak + 2, 0]] : [[1.1, peak + 1, -1.1], [-1.1, peak + 1, -1.1], [0, peak + 2, 0]], roof);
+  for (const s of [-1, 1]) {
+    for (const x of [-2.55, 2.55]) for (const y of [1.1, 3.6]) b.box('plain', [Math.min(x, x * 0.75), Math.max(x, x * 0.75)], [y, y + 0.08], [s * hz - 0.2, s * hz + 0.2], '#23211f'); // hinges
+    b.box('lamp', [-0.15, 0.15], [4.75, 4.9], [s * hz - 0.4, s * hz + 0.4], '#fff1cf');
+    b.box('plain', [-0.25, 0.25], [4.9, 4.96], [s * hz - 0.5, s * hz + 0.5], '#2a2d2f');
+    for (const z of [-7.5, -2.5, 2.5, 7.5]) { b.box('plain', [s * hx - 0.12, s * hx + 0.12], [2.82, 2.88], [z - 0.65, z + 0.65], white); b.box('plain', [s * hx - 0.12, s * hx + 0.12], [2.15, 3.55], [z - 0.03, z + 0.03], white); }
+  }
   return b;
 }
 
 /** A grain silo, 15 m tall. */
 export function silo(): Building {
   const b = new Building();
-  b.round('plain', 0, 0, [[-6, 3.2], [0.5, 3.2], [0.5, 0]], 28, '#8f8c84');
+  b.round('concrete', 0, 0, [[-6, 3.2], [0.5, 3.2], [0.5, 0]], 28, '#8f8c84');
   b.round('ridged', 0, 0, [[0.5, 3], [12, 3]], 28, '#b9bfc2');
   b.round('plain', 0, 0, [[12, 3.1], [13.2, 2.65], [14.2, 1.7], [14.8, 0.6], [14.9, 0]], 28, '#9aa1a5');
   for (let y = 2; y < 12; y += 1.6) b.round('plain', 0, 0, [[y, 3], [y, 3.06], [y + 0.14, 3.06], [y + 0.14, 3]], 28, '#7e868a');
@@ -266,15 +296,15 @@ export function silo(): Building {
 }
 
 /** A roof of two slopes with its ridge along x, over walls `hx` by `hz` (half sizes), and the wall ends that close it. */
-function gable(b: Building, hx: number, hz: number, eave: number, rise: number, tile: string, wall: string): void {
+function gable(b: Building, hx: number, hz: number, eave: number, rise: number, tile: string, wall: string, roof: Finish = 'tiles', ends: Finish = 'plain'): void {
   const o = 0.5, drop = o * rise / hz;
   for (const s of [-1, 1]) {
     const q: Point[] = [[-hx - o, eave - drop, s * (hz + o)], [hx + o, eave - drop, s * (hz + o)], [hx + o, eave + rise, 0], [-hx - o, eave + rise, 0]];
-    b.face('ridged', s > 0 ? q : [...q].reverse(), tile, 'x');
+    b.face(roof, s > 0 ? q : [...q].reverse(), tile, 'x');
     b.face('plain', (s > 0 ? [...q].reverse() : q).map(([x, y, z]): Point => [x, y - 0.12, z]), '#5a5148');
     b.beam([-hx - o, eave - drop - 0.06, s * (hz + o)], [hx + o, eave - drop - 0.06, s * (hz + o)], 0.16, '#e4ded0');
     const end: Point[] = [[s * hx, eave, -hz], [s * hx, eave, hz], [s * hx, eave + rise, 0]];
-    b.face('plain', s < 0 ? end : [...end].reverse(), wall);
+    b.face(ends, s < 0 ? end : [...end].reverse(), wall);
   }
 }
 
@@ -283,12 +313,38 @@ function opening(b: Building, x0: number, x1: number, y0: number, y1: number, z:
   const at = (d: number): Span => (side < 0 ? [z - d, z] : [z, z + d]);
   b.box('plain', [x0 - 0.1, x1 + 0.1], [y0 - 0.1, y1 + 0.1], at(0.05), '#e9e4d8');
   b.box(finish, [x0, x1], [y0, y1], at(0.08), fill);
+  if (finish !== 'glass') return;
+  const mid = (x0 + x1) / 2, bar = y0 + (y1 - y0) * 0.66;
+  b.box('plain', [mid - 0.03, mid + 0.03], [y0, y1], at(0.11), '#e9e4d8');
+  b.box('plain', [x0, x1], [bar - 0.025, bar + 0.025], at(0.11), '#e9e4d8');
+  b.box('concrete', [x0 - 0.18, x1 + 0.18], [y0 - 0.18, y0 - 0.1], at(0.2), '#b5b1a6');
+}
+
+/** A rainwater pipe down a wall facing -z (`side` -1) or +z (1), held by brackets. */
+function downpipe(b: Building, x: number, top: number, z: number, side: 1 | -1, color: string): void {
+  const out = z + side * 0.09;
+  b.beam([x, 0.12, out], [x, top, out], 0.09, color);
+  b.beam([x, 0.14, out], [x, 0.04, out + side * 0.16], 0.09, color);
+  for (let y = 0.8; y < top; y += 1.3) b.box('plain', [x - 0.08, x + 0.08], [y, y + 0.05], side < 0 ? [out - 0.06, z] : [z, out + 0.06], color);
+}
+
+/** An air conditioner's outdoor unit, its fan toward -z (`side` -1) or +z (1). */
+function cooler(b: Building, x: number, y: number, z: number, side: 1 | -1): void {
+  b.box('plain', [x - 0.45, x + 0.45], [y, y + 0.7], [z - 0.17, z + 0.17], '#d9d8d1');
+  const f = z + side * 0.18;
+  for (let i = 0; i < 6; i++) b.box('plain', [x - 0.38, x + 0.2], [y + 0.08 + i * 0.1, y + 0.12 + i * 0.1], [f - 0.02, f + 0.02], '#4a4f52');
+  for (const k of [-0.35, 0.35]) b.box('plain', [x + k - 0.03, x + k + 0.03], [y - 0.08, y], [z - 0.17, z + 0.17], '#6d7478');
+}
+
+/** A turning roof vent. */
+function vent(b: Building, x: number, y: number, z: number): void {
+  b.round('plain', x, z, [[y - 0.4, 0.2], [y + 0.15, 0.2], [y + 0.2, 0.32], [y + 0.36, 0.36], [y + 0.5, 0.26], [y + 0.56, 0]], 14, '#a7adb0');
 }
 
 /** A two-storey house with its door toward -z. */
 export function house(): Building {
   const b = new Building(), wall = '#d9cdb4', hx = 5, hz = 4;
-  b.box('plain', [-hx - 0.1, hx + 0.1], [-4, 0.5], [-hz - 0.1, hz + 0.1], '#8a867c');
+  b.box('concrete', [-hx - 0.1, hx + 0.1], [-4, 0.5], [-hz - 0.1, hz + 0.1], '#8a867c');
   b.box('plain', [-hx, hx], [0.5, 5.4], [-hz, hz], wall);
   b.box('plain', [-hx - 0.06, hx + 0.06], [2.9, 3.1], [-hz - 0.06, hz + 0.06], '#6b4a35');
   gable(b, hx, hz, 5.4, 2.4, '#6a4038', wall);
@@ -298,13 +354,20 @@ export function house(): Building {
   b.box('ridged', [-1.3, 1.3], [2.75, 2.87], [-hz - 1.1, -hz], '#6a4038');
   for (const x of [-1.2, 1.2]) b.beam([x, 0, -hz - 1], [x, 2.75, -hz - 1], 0.1, '#e9e4d8');
   b.box('plain', [2.4, 3.1], [6, 8.4], [0.6, 1.3], '#8c4a3a');
+  for (const x of [-hx + 0.25, hx - 0.25]) for (const s of [-1, 1] as const) downpipe(b, x, 5.2, s * hz, s, '#cfc8b8');
+  cooler(b, 1.8, 3.2, hz + 0.2, 1);
+  b.box('concrete', [2.3, 3.2], [8.4, 8.52], [0.5, 1.4], '#8a867c');
+  for (const z of [0.8, 1.1]) b.round('plain', 2.75, z, [[8.5, 0.1], [8.85, 0.09], [8.85, 0.05]], 8, '#7a4032');
+  b.box('plain', [0.38, 0.46], [1.45, 1.6], [-hz - 0.13, -hz], '#c9a24a');
+  b.box('lamp', [0.85, 1], [2.1, 2.35], [-hz - 0.14, -hz], '#fff1cf');
+  for (const y of [1.3, 2, 2.7, 3.4, 4.1, 4.8]) for (const s of [-1, 1]) b.box('plain', s < 0 ? [-hx - 0.02, -hx] : [hx, hx + 0.02], [y, y + 0.03], [-hz, hz], '#b8ad95');
   return b;
 }
 
 /** A service station: a lit canopy over the pumps with a shop behind, its middle between the two. */
 export function gasStation(): Building {
   const b = new Building(), red = '#c2402c', white = '#ecebe6', steel = '#5b656d', hx = 7, z0 = 1.5, z1 = 8.5, pumps = -6.5;
-  b.box('plain', [-hx, hx], [0, 0.4], [z0, z1], '#8d8b84');
+  b.box('concrete', [-hx, hx], [0, 0.4], [z0, z1], '#8d8b84');
   b.box('plain', [-hx, hx], [0.4, 3.7], [z0 + 0.02, z1], white);
   b.box('plain', [-hx - 0.2, hx + 0.2], [3.3, 4], [z0 - 0.2, z1 + 0.2], red);
   for (const x of [-4.6, -1.6, 4.2]) opening(b, x - 1.25, x + 1.25, 0.7, 2.9, z0, -1, '#9db9c4');
@@ -312,7 +375,7 @@ export function gasStation(): Building {
   b.box('plain', [-8, 8], [4.1, 5], [pumps - 3.4, pumps + 3.4], white);
   b.box('plain', [-8.04, 8.04], [4.1, 4.35], [pumps - 3.44, pumps + 3.44], red);
   for (const x of [-5, 0, 5]) for (const z of [-1.6, 1.6]) b.box('lamp', [x - 0.6, x + 0.6], [4.03, 4.1], [pumps + z - 0.3, pumps + z + 0.3], '#fff6dc');
-  b.box('plain', [-4.6, 4.6], [0, 0.18], [pumps - 0.6, pumps + 0.6], '#b9b6ac');
+  b.box('concrete', [-4.6, 4.6], [0, 0.18], [pumps - 0.6, pumps + 0.6], '#b9b6ac');
   for (const x of [-4.2, 4.2]) b.box('plain', [x - 0.16, x + 0.16], [0.18, 4.1], [pumps - 0.16, pumps + 0.16], steel);
   for (const x of [-2, 2]) {
     b.box('plain', [x - 0.42, x + 0.42], [0.18, 1.75], [pumps - 0.28, pumps + 0.28], red);
@@ -320,27 +383,47 @@ export function gasStation(): Building {
     b.box('plain', [x - 0.44, x + 0.44], [1.75, 1.9], [pumps - 0.3, pumps + 0.3], white);
     b.beam([x + 0.5, 1.4, pumps], [x + 0.5, 0.5, pumps], 0.06, '#1b1d1f');
   }
+  // Fittings: seams in the canopy, bollards, hoses, a drinks machine and an ice box, and coolers on the roof.
+  for (let x = -6; x <= 6; x += 2) for (const s of [-1, 1]) b.box('plain', [x - 0.015, x + 0.015], [4.35, 5], s < 0 ? [pumps - 3.41, pumps - 3.4] : [pumps + 3.4, pumps + 3.41], '#8f8e88');
+  for (const s of [-1, 1]) {
+    for (const z of [-0.35, 0.35]) b.round('plain', s * 4.45, pumps + z, [[0.1, 0.07], [0.85, 0.07], [0.9, 0]], 10, '#d8a520');
+    for (const x of [-2, 2]) for (let i = 0; i < 6; i++) { // a hose hangs in a curve
+      const at = (k: number): Point => [x + s * (0.44 + 0.12 * Math.sin(k / 6 * Math.PI)), 1.5 - 0.95 * Math.sin(k / 6 * Math.PI), pumps - 0.2 + k / 6 * 0.4];
+      b.beam(at(i), at(i + 1), 0.045, '#17191b');
+    }
+    downpipe(b, s * (hx - 0.3), 3.3, z1, 1, steel);
+  }
+  b.box('plain', [2.3, 2.85], [0.1, 1.95], [z0 - 0.45, z0], '#b3261c');
+  b.box('lamp', [2.36, 2.79], [0.95, 1.8], [z0 - 0.47, z0 - 0.44], '#cfe4ea');
+  for (let i = 0; i < 4; i++) b.box('plain', [2.36, 2.79], [1.1 + i * 0.18, 1.13 + i * 0.18], [z0 - 0.48, z0 - 0.45], '#5b2b26');
+  b.box('plain', [-3.3, -2.9], [0.1, 1.3], [z0 - 0.4, z0], white);
+  for (const x of [-4, 2]) cooler(b, x, 4.08, 5, -1);
+  b.beam([-hx - 0.2, 4.04, z0 - 0.15], [hx + 0.2, 4.04, z0 - 0.15], 0.1, '#8a2d20');
   return b;
 }
 
 /** A tin workshop with two shutters toward -z. */
 export function workshop(): Building {
   const b = new Building(), wall = '#8aa0a0', hx = 9, hz = 6;
-  b.box('plain', [-hx - 0.1, hx + 0.1], [-4, 0.6], [-hz - 0.1, hz + 0.1], '#85827a');
+  b.box('concrete', [-hx - 0.1, hx + 0.1], [-4, 0.6], [-hz - 0.1, hz + 0.1], '#85827a');
   b.box('ridged', [-hx, hx], [0.6, 4.6], [-hz, hz], wall);
-  gable(b, hx, hz, 4.6, 1.8, '#5d666b', wall);
+  gable(b, hx, hz, 4.6, 1.8, '#5d666b', wall, 'ridged', 'ridged');
   for (const x of [-5, 1]) opening(b, x - 2, x + 2, 0.3, 3.5, -hz, -1, '#c9ccc6', 'ridged');
   opening(b, 5.2, 6.4, 0.3, 2.5, -hz, -1, '#41525a', 'plain');
   for (const x of [-5.5, 0, 5.5]) opening(b, x - 1, x + 1, 2, 3.2, hz, 1, '#7f9aa6');
   for (const x of [-5, 1]) b.box('lamp', [x - 0.3, x + 0.3], [3.85, 4], [-hz - 0.35, -hz], '#fff1cf');
   for (let i = 0; i < 4; i++) b.round('plain', 8, -hz + 0.5, [[0.6 + i * 0.23, 0.2], [0.62 + i * 0.23, 0.33], [0.8 + i * 0.23, 0.33], [0.82 + i * 0.23, 0.2]], 12, '#24262a');
+  for (const x of [-hx + 0.3, hx - 0.3]) for (const s of [-1, 1] as const) downpipe(b, x, 4.4, s * hz, s, '#5d666b');
+  for (const x of [-5, 0, 5]) vent(b, x, 6.35, 0);
+  for (const x of [-3, 3]) cooler(b, x, 3.4, hz + 0.2, 1);
+  for (const x of [-5, 1]) for (const k of [-2.1, 2.1]) for (let i = 0; i < 5; i++) b.box('plain', [x + k - 0.09, x + k + 0.09], [0.3 + i * 0.2, 0.5 + i * 0.2], [-hz - 0.12, -hz], i % 2 ? '#1d1f21' : '#d8a520');
   return b;
 }
 
 /** A timber lookout with a roofed platform, 9 m tall. */
 export function lookout(): Building {
   const b = new Building(), wood = '#7a5638', dark = '#4f3826', h = 2.6;
-  b.box('plain', [-3.1, 3.1], [-3, 0.3], [-3.1, 3.1], '#8f8b80');
+  b.box('concrete', [-3.1, 3.1], [-3, 0.3], [-3.1, 3.1], '#8f8b80');
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.beam([x * h, 0.3, z * h], [x * 2.2, 8, z * 2.2], 0.3, wood);
   for (const s of [-1, 1]) {
     b.beam([-h, 0.6, s * h], [2.3, 4.6, s * 2.3], 0.16, dark);
@@ -349,10 +432,10 @@ export function lookout(): Building {
     b.beam([s * h, 0.6, h], [s * 2.3, 4.6, -2.3], 0.16, dark);
     for (const y of [5.4, 5.9]) { b.beam([-2.9, y, s * 2.9], [2.9, y, s * 2.9], 0.1, wood); b.beam([s * 2.9, y, -2.9], [s * 2.9, y, 2.9], 0.1, wood); }
   }
-  b.box('plain', [-3, 3], [4.7, 4.9], [-3, 3], wood);
+  b.box('boards', [-3, 3], [4.7, 4.9], [-3, 3], wood);
   for (let y = 0.5; y < 4.7; y += 0.35) b.beam([-0.4, y, -2.95], [0.4, y, -2.95], 0.07, dark);
   for (const x of [-0.4, 0.4]) b.beam([x, 0.3, -2.95], [x, 5, -2.95], 0.1, dark);
-  gable(b, 2.7, 2.7, 7.8, 1.5, '#4b5a4a', wood);
+  gable(b, 2.7, 2.7, 7.8, 1.5, '#4b5a4a', wood, 'boards', 'boards');
   return b;
 }
 
@@ -360,7 +443,7 @@ export function lookout(): Building {
 export const SIGN_BOARD = { half: 1.6, low: 1.7, high: 3.3 };
 /** The posts and backs of all route signs, where they stand in the world. */
 export function signFrames(signs: readonly RoadSign[]): Building {
-  const b = new Building(), steel = '#8b9299', { half, low, high } = SIGN_BOARD;
+  const b = new Building(false), steel = '#8b9299', { half, low, high } = SIGN_BOARD;
   for (const s of signs) {
     const c = Math.cos(s.heading), d = Math.sin(s.heading), at = (right: number, y: number, on: number): Point => [s.x + c * right - d * on, s.y + y, s.z - d * right - c * on]; // `on` is further along the road
     for (const k of [-1, 1]) b.beam(at(k * SIGN_POST_M, -0.5, 0.06), at(k * SIGN_POST_M, high - 0.1, 0.06), 0.11, steel);
@@ -371,22 +454,22 @@ export function signFrames(signs: readonly RoadSign[]): Building {
 
 /** A concrete wall with a coping, and the earth filled in behind it, where it stands in the world. */
 export function retainingWall(slices: readonly WallSlice[]): Building {
-  const b = new Building(), stone = '#a5a198', coping = '#c2beb3', joint = '#55524b', earth = '#2a4f14', COPE = 0.4, LIP = 0.08, THICK = 0.2;
+  const b = new Building(false), stone = '#a5a198', coping = '#c2beb3', joint = '#55524b', earth = '#2a4f14', COPE = 0.4, LIP = 0.08, THICK = 0.2;
   const at = (p: WallSlice, into: number, y: number): Point => { const d = Math.hypot(p.backX - p.x, p.backZ - p.z); return [p.x + (p.backX - p.x) / d * into, y, p.z + (p.backZ - p.z) / d * into]; };
   const deep = (p: WallSlice): number => Math.hypot(p.backX - p.x, p.backZ - p.z);
   for (let i = 1; i < slices.length; i++) {
     const a = slices[i - 1], q = slices[i];
-    const strip = (color: string, i0: number, y0: (p: WallSlice) => number, i1: number, y1: (p: WallSlice) => number): void => b.face('plain', [at(q, i0, y0(q)), at(a, i0, y0(a)), at(a, i1, y1(a)), at(q, i1, y1(q))], color);
-    strip(stone, 0, p => p.foot, 0, p => p.top - THICK);
-    strip(coping, -LIP, p => p.top - THICK, -LIP, p => p.top);
-    strip(coping, 0, p => p.top - THICK, -LIP, p => p.top - THICK);
-    strip(coping, -LIP, p => p.top, COPE, p => p.top);
+    const strip = (finish: Finish, color: string, i0: number, y0: (p: WallSlice) => number, i1: number, y1: (p: WallSlice) => number): void => b.face(finish, [at(q, i0, y0(q)), at(a, i0, y0(a)), at(a, i1, y1(a)), at(q, i1, y1(q))], color);
+    strip('concrete', stone, 0, p => p.foot, 0, p => p.top - THICK);
+    strip('concrete', coping, -LIP, p => p.top - THICK, -LIP, p => p.top);
+    strip('concrete', coping, 0, p => p.top - THICK, -LIP, p => p.top - THICK);
+    strip('concrete', coping, -LIP, p => p.top, COPE, p => p.top);
     b.face('plain', [at(q, COPE, q.top - 0.04), at(a, COPE, a.top - 0.04), at(a, deep(a), a.top - WALL_SINK_M), at(q, deep(q), q.top - WALL_SINK_M)], earth); // sinks into the hill
     if (i % 2 === 0) b.beam(at(a, 0, a.foot), at(a, 0, a.top - THICK), 0.05, joint);
   }
   for (const [p, last] of [[slices[0], false], [slices[slices.length - 1], true]] as const) {
     const end = [at(p, 0, p.foot), at(p, 0, p.top), at(p, deep(p), p.top - WALL_SINK_M), at(p, deep(p), p.foot)];
-    b.face('plain', last ? end : end.reverse(), stone);
+    b.face('concrete', last ? end : end.reverse(), stone);
   }
   return b;
 }

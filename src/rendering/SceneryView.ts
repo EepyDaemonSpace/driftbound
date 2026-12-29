@@ -8,9 +8,10 @@ import { DEG, randomFrom } from '../utils/math';
 import type { Horizon, Spot } from './Horizon';
 import { bakeCards, cardGLSL, cardWGSL, type Cards } from './impostors';
 import { gapTo, type Streamer } from './Streamer';
-import { CELL, bush, broadleaf, cedar, grass, post, rail, rock, type Shape } from './plantShapes';
+import { CUT, PICTURE, paintPlants, shrink } from './plantPicture';
+import { bush, broadleaf, cedar, grass, post, rail, rock, type Shape } from './plantShapes';
 
-const CHUNK_M = 90, GRASS_CHUNK_M = 20, GROUND_Y = -0.09, PICTURE = 512;
+const CHUNK_M = 90, GRASS_CHUNK_M = 20, GROUND_Y = -0.09;
 /** How much scenery a quality level affords: the share of bushes, and how far away plants keep their full shape. */
 export interface SceneryQuality { bushes: number; detail_m: number; /** From here on they are flat pictures. Must be farther than shadows reach, because pictures cast none. */ card_m: number; /** How far grass is drawn; it thins out on the way. */ grass_m: number }
 interface Square { spot: Spot; cards: number[]; /** Null while this part of the map is not loaded; so too below. */ card: MeshInstance | null }
@@ -25,7 +26,7 @@ uniform vec3 view_position;
 void alphaTest(float a) {
 #if defined(FORWARD_PASS) || defined(PREPASS_PASS)
   float facing = abs(dot(normalize(cross(dFdx(vPositionW), dFdy(vPositionW))), normalize(view_position - vPositionW)));
-  float chip = fract(sin(dot(floor(vUv0 * 128.0), vec2(12.9898, 78.233))) * 43758.5453);
+  float chip = fract(sin(dot(floor(vUv0 * 256.0), vec2(12.9898, 78.233))) * 43758.5453);
   if (vUv0.y < 0.5 && chip > smoothstep(0.08, 0.32, facing)) discard;
 #endif
   if (a < alpha_ref) discard;
@@ -39,7 +40,7 @@ uniform view_position: vec3f;
 fn alphaTest(a: f32) {
 #if defined(FORWARD_PASS) || defined(PREPASS_PASS)
   let facing = abs(dot(normalize(cross(dpdx(vPositionW), dpdy(vPositionW))), normalize(uniform.view_position - vPositionW)));
-  let chip = fract(sin(dot(floor(vUv0 * 128.0), vec2f(12.9898, 78.233))) * 43758.5453);
+  let chip = fract(sin(dot(floor(vUv0 * 256.0), vec2f(12.9898, 78.233))) * 43758.5453);
   if (vUv0.y < 0.5 && chip > smoothstep(0.08, 0.32, facing)) { discard; }
 #endif
   if (a < uniform.alpha_ref) { discard; }
@@ -55,7 +56,7 @@ export class SceneryView {
   private readonly root = new Entity('scenery');
 
   constructor(private readonly app: AppBase, course: CourseDefinition, surfaces: SurfaceQuery, plants: Plant[], private readonly quality: SceneryQuality, private readonly horizon: Horizon, private readonly streamer: Streamer) {
-    const picture = paint(), material = this.material(this.picture(PICTURE, PICTURE, picture)), up = new Quat(), at = new Vec3(), size = new Vec3();
+    const picture = paintPlants(), material = this.material(this.picture(PICTURE, PICTURE, picture)), up = new Quat(), at = new Vec3(), size = new Vec3();
     const place = (x: number, y: number, z: number, yaw: number, pitch: number, sx: number, sy: number, sz: number): Mat4 =>
       new Mat4().setTRS(at.set(x, y, z), up.setFromEulerAngles(pitch / DEG, yaw / DEG, 0), size.set(sx, sy, sz));
     for (const [language, code] of [[SHADERLANGUAGE_GLSL, edgeGLSL], [SHADERLANGUAGE_WGSL, edgeWGSL]] as const) material.getShaderChunks(language).set('alphaTestPS', code);
@@ -212,7 +213,7 @@ export class SceneryView {
   }
 
   private picture(width: number, height: number, pixels: Uint8Array): Texture {
-    const t = new Texture(this.app.graphicsDevice, { width, height, format: PIXELFORMAT_RGBA8, mipmaps: true, levels: [pixels] });
+    const t = new Texture(this.app.graphicsDevice, { width, height, format: PIXELFORMAT_RGBA8, mipmaps: true, levels: shrink(pixels, width, height) as unknown as Uint8Array[][] });
     t.anisotropy = 4;
     return t;
   }
@@ -226,53 +227,9 @@ export class SceneryView {
     m.diffuseVertexColor = true;
     m.opacityMap = picture;
     m.opacityMapChannel = 'a';
-    m.alphaTest = 0.4;
+    m.alphaTest = CUT;
     m.cull = CULLFACE_NONE;
     m.update();
     return m;
   }
-}
-
-/** The shared picture's pixels. Color runs on under the holes, so their edges never turn dark in the distance. */
-function paint(): Uint8Array {
-  const half = PICTURE / 2, r = randomFrom(17), layers = ['#a8a8a8', '#000'].map(fill => {
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!;
-    c.width = c.height = PICTURE;
-    x.fillStyle = fill;
-    x.fillRect(0, 0, PICTURE, PICTURE);
-    return x;
-  });
-  const gray = (): number => Math.round(120 + r() * 135);
-  const both = (draw: (x: CanvasRenderingContext2D) => void, shade: string): void => layers.forEach((x, i) => { x.fillStyle = x.strokeStyle = i ? '#fff' : shade; draw(x); });
-  const stroke = (x0: number, y0: number, x1: number, y1: number, width: number): void => {
-    const g = gray();
-    both(x => { x.lineWidth = width; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); }, `rgb(${g},${g},${g})`);
-  };
-  // Needles: twigs either side of a stem that starts at the first row, each lined with short strokes.
-  for (let k = 0; k < 30; k++) for (const side of [-1, 1]) {
-    const y = 6 + k / 30 * (half - 40), long = (half / 2 - 14) * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.25 + k / 34))) * (0.75 + r() * 0.25);
-    for (let q = 0; q < long; q += 5) { const x = half / 2 + side * q, up = y + q * 0.4; stroke(x, up, x + side * (7 + r() * 6), up + 9 + r() * 7, 2.6); stroke(x, up, x + side * (5 + r() * 5), up - 5 - r() * 5, 2.4); }
-  }
-  // Leaves: a loose round cluster.
-  for (let k = 0; k < 420; k++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * (half / 2 - 20), g = gray(), tilt = r() * 3.2, long = 6 + r() * 5;
-    both(x => { x.beginPath(); x.ellipse(half * 1.5 + Math.cos(a) * d, half / 2 + Math.sin(a) * d, long, long * 0.5, tilt, 0, 6.3); x.fill(); }, `rgb(${g},${g},${Math.round(g * 0.85)})`);
-  }
-  const solid = (cell: readonly number[], w: () => number, h: () => number, n: number): void => {
-    const x0 = cell[0] * PICTURE, y0 = cell[1] * PICTURE;
-    layers[1].fillStyle = '#fff';
-    layers[1].fillRect(x0, y0, half, half);
-    layers[0].fillStyle = '#dcdcdc';
-    layers[0].fillRect(x0, y0, half, half);
-    for (let i = 0; i < n; i++) {
-      const g = gray(), wide = w(), high = h();
-      layers[0].fillStyle = `rgba(${g},${g},${g},0.3)`;
-      layers[0].fillRect(x0 + r() * (half - wide), y0 + r() * (half - high), wide, high);
-    }
-  };
-  solid(CELL.bark, () => 3 + r() * 5, () => 30 + r() * 90, 500);
-  solid(CELL.stone, () => 3 + r() * 16, () => 3 + r() * 16, 900);
-  const [color, mask] = layers.map(x => x.getImageData(0, 0, PICTURE, PICTURE).data), out = new Uint8Array(color);
-  for (let i = 3; i < out.length; i += 4) out[i] = mask[i - 1];
-  return out;
 }

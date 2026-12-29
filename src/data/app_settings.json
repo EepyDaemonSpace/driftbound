@@ -1,6 +1,7 @@
 {
   "stream": { "ground_m": 660, "margin_m": 30, "drop_extra_m": 40, "ahead_share": 0.8, "budget_ms": 2, "move_m": 6 },
   "headlights": { "intensity": 5, "range_m": 48, "inner_deg": 14, "outer_deg": 36, "up_m": 0.2, "ahead_m": 2.05, "tilt_deg": 5, "bulbs": [[0.46, 0.555, -1.99], [0.62, 0.565, -1.9]], "bulb_m": 0.085 },
+  "plate": { "half_m": 0.143, "low_m": 0.357, "high_m": 0.485, "back_m": 2.262 },
   "garage_light": { "intensity": 1.6, "range_m": 15, "height_m": 4.4 },
   "physics": { "step_s": 0.0166666666667, "max_steps_per_frame": 5, "tire_substeps": 8, "gravity": 9.81 },
   "input": { "gamepad_steer_curve": 1.4, "key_throttle_rate": 6, "key_brake_rate": 6, "key_steer_rate": 8, "smooth_throttle_rate": 1.6 },
@@ -15,12 +16,13 @@
   },
   "effects": {
     "bloom": 0.03, "bloom_threshold": 1,
+    "grading": { "saturation": 0.88, "contrast": 1.0 },
     "bounce": { "reach_m": 3, "far_m": 90, "strength": 1 },
     "sky": { "luminance": 1, "turbidity": 2, "rayleigh": 1.5, "haze": 0.0013, "coverage": 0.36, "softness": 0.5, "brightness": 0.6, "size_m": 8000, "wind_mps": 12 }
   },
   "quality": {
-    "low": { "pixel_ratio": 0.75, "shadow_distance": 25, "shadow_resolution": 1024, "shadow_cascades": 1, "particles": 70, "smoke_steps": 3, "effects": null, "scenery": { "bushes": 0.4, "detail_m": 20, "card_m": 60, "grass_m": 18 } },
-    "medium": { "pixel_ratio": 1, "shadow_distance": 60, "shadow_resolution": 2048, "shadow_cascades": 2, "particles": 110, "smoke_steps": 3, "effects": { "clouds": 0.2, "cloud_scale": 0.25, "light": null }, "scenery": { "bushes": 1, "detail_m": 35, "card_m": 90, "grass_m": 40 } },
-    "high": { "pixel_ratio": 2, "shadow_distance": 110, "shadow_resolution": 4096, "shadow_cascades": 3, "particles": 160, "smoke_steps": 4, "effects": { "clouds": 0.5, "cloud_scale": 0.5, "light": { "rays": 5, "steps": 22, "scale": 0.5 } }, "scenery": { "bushes": 1, "detail_m": 60, "card_m": 130, "grass_m": 70 } }
+    "low": { "pixel_ratio": 0.75, "ground_detail": 0.5, "shadow_distance": 25, "shadow_resolution": 1024, "shadow_cascades": 1, "particles": 55, "smoke_steps": 3, "effects": null, "scenery": { "bushes": 0.4, "detail_m": 20, "card_m": 60, "grass_m": 18 } },
+    "medium": { "pixel_ratio": 1, "ground_detail": 1, "shadow_distance": 60, "shadow_resolution": 2048, "shadow_cascades": 2, "particles": 80, "smoke_steps": 3, "effects": { "clouds": 0.2, "cloud_scale": 0.25, "light": null }, "scenery": { "bushes": 1, "detail_m": 35, "card_m": 90, "grass_m": 40 } },
+    "high": { "pixel_ratio": 2, "ground_detail": 1, "shadow_distance": 220, "shadow_resolution": 4096, "shadow_cascades": 4, "particles": 220, "smoke_steps": 6, "effects": { "clouds": 0.8, "cloud_scale": 0.5, "light": { "rays": 5, "steps": 22, "scale": 0.5 } }, "scenery": { "bushes": 1, "detail_m": 100, "card_m": 240, "grass_m": 120 } }
   }
 }

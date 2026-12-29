@@ -16,12 +16,13 @@ export function bumps(size: number, blur: number, random: () => number): Float32
 
 /** Enlarges a square tileable pattern `times` over, blending smoothly between its points. */
 export function enlarge(h: Float32Array, size: number, times: number): Float32Array {
-  const wide = size * times, ease = (t: number): number => t * t * (3 - 2 * t);
-  return Float32Array.from({ length: wide * wide }, (_, i) => {
-    const x = (i % wide) / times, y = Math.floor(i / wide) / times, x0 = Math.floor(x), y0 = Math.floor(y), u = ease(x - x0), v = ease(y - y0);
-    const at = (a: number, b: number): number => h[(b % size) * size + (a % size)];
-    return (at(x0, y0) * (1 - u) + at(x0 + 1, y0) * u) * (1 - v) + (at(x0, y0 + 1) * (1 - u) + at(x0 + 1, y0 + 1) * u) * v;
-  });
+  const wide = size * times, out = new Float32Array(wide * wide);
+  const at = Int32Array.from({ length: wide }, (_, x) => Math.floor(x / times)), next = at.map(c => (c + 1) % size), share = Float64Array.from({ length: wide }, (_, x) => { const t = x / times % 1; return t * t * (3 - 2 * t); });
+  for (let y = 0; y < wide; y++) { // plain loops with the sums done ahead: some pictures have a million points
+    const a = at[y] * size, b = next[y] * size, v = share[y];
+    for (let x = 0; x < wide; x++) { const p = at[x], q = next[x], u = share[x]; out[y * wide + x] = (h[a + p] * (1 - u) + h[a + q] * u) * (1 - v) + (h[b + p] * (1 - u) + h[b + q] * u) * v; }
+  }
+  return out;
 }
 
 /** Tangent-space normal map pixels (RGBA) for a tileable height pattern. */
@@ -30,7 +31,7 @@ export function normalPixels(height: Float32Array, size: number, strength: numbe
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const dx = (height[y * size + (x + 1) % size] - height[y * size + (x + size - 1) % size]) * strength;
     const dy = (height[(y + 1) % size * size + x] - height[(y + size - 1) % size * size + x]) * strength;
-    const length = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
+    const length = Math.sqrt(dx * dx + dy * dy + 1), i = (y * size + x) * 4;
     out[i] = Math.round((-dx / length * 0.5 + 0.5) * 255);
     out[i + 1] = Math.round((-dy / length * 0.5 + 0.5) * 255);
     out[i + 2] = Math.round((1 / length * 0.5 + 0.5) * 255);

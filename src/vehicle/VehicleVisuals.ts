@@ -1,5 +1,6 @@
-import { Color, Entity, Quat as PcQuat, StandardMaterial, Vec3 as PcVec3, type AppBase, type Texture } from 'playcanvas';
+import { Color, Entity, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, Quat as PcQuat, StandardMaterial, Texture, Vec3 as PcVec3, type AppBase } from 'playcanvas';
 import settings from '../data/app_settings.json';
+import text from '../data/ui_strings.json';
 import { DEG, lerp } from '../utils/math';
 import type { Vehicle } from './Vehicle';
 import type { VehicleModel } from './VehicleModel';
@@ -134,6 +135,7 @@ export class VehicleVisuals {
     this.root.addChild(model.body);
     // The model's origin is on the ground midway between the axles; the physics body's is the center of mass.
     model.body.setLocalPosition(0, -d.com_height_m, (d.front_weight_fraction - 0.5) * d.wheelbase_m);
+    this.addPlate(model.body);
     model.wheels.forEach((wheel, i) => {
       this.wheels[i].spinner.addChild(wheel);
       wheel.setLocalPosition(0, 0, 0);
@@ -141,11 +143,43 @@ export class VehicleVisuals {
     for (const part of [model.body, ...model.wheels]) for (const { material } of part.render?.meshInstances ?? []) {
       const m = material as StandardMaterial;
       m.envAtlas = sky;
+      if (m.name === 'paint') { m.metalness = 0.62; m.gloss = 0.16; m.clearCoat = 2.4; } // the gloss is roughness, as a GLB has it; the coat makes up for a sky picture that is dimmer than the sky
       m.update();
       this.materials.set(m.name, m);
       this.usual.set(m.name, m.diffuse.clone());
     }
     for (const name of ['brake_light', 'lamp', 'paint', 'rim']) if (!this.materials.has(name)) throw new Error(`The vehicle model has no ${name} material`);
+  }
+
+  /** The number on the plates, on the model's blank rear one. */
+  private addPlate(body: Entity): void {
+    const p = settings.plate, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!, m = new StandardMaterial(), t = new Texture(this.app.graphicsDevice, { width: 512, height: 256, mipmaps: true }), mesh = new Mesh(this.app.graphicsDevice), e = new Entity('plate');
+    canvas.width = 512;
+    canvas.height = 256;
+    ctx.fillStyle = '#eceae2';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = ctx.fillStyle = '#1c5a3a';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 492, 236);
+    ctx.textAlign = 'center';
+    ctx.font = '600 52px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(text.plate.top, 256, 74, 400);
+    ctx.font = '700 142px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(text.plate.number, 256, 212, 460);
+    for (const x of [70, 442]) { ctx.beginPath(); ctx.arc(x, 44, 11, 0, 2 * Math.PI); ctx.fillStyle = '#8b9299'; ctx.fill(); }
+    t.setSource(canvas);
+    t.anisotropy = 8;
+    m.diffuseMap = t;
+    m.gloss = 0.5;
+    m.update();
+    mesh.setPositions([-p.half_m, p.low_m, p.back_m, p.half_m, p.low_m, p.back_m, p.half_m, p.high_m, p.back_m, -p.half_m, p.high_m, p.back_m]);
+    mesh.setNormals([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    mesh.setUvs(0, [0, 1, 1, 1, 1, 0, 0, 0]);
+    mesh.setIndices([0, 1, 2, 0, 2, 3]);
+    mesh.update(PRIMITIVE_TRIANGLES);
+    e.addComponent('render', { meshInstances: [new MeshInstance(mesh, m)], castShadows: false });
+    e.setLocalPosition(body.getLocalPosition());
+    this.root.addChild(e);
   }
 
   private read(pose: Pose): void {

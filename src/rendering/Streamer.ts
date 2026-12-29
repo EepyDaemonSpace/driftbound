@@ -27,6 +27,9 @@ export class Streamer {
   /** Pieces loaded, and all there are. */
   get counts(): { loaded: number; all: number } { return { loaded: this.pieces.filter(p => p.loaded).length, all: this.pieces.length }; }
 
+  /** Loads everything at once; the next `update` frees what is too far away. */
+  loadAll(): void { for (const p of this.pieces) this.load(p); this.x = Infinity; }
+
   /** Call once a frame. `dx`, `dz` is the unit direction of travel. */
   update(x: number, z: number, dx: number, dz: number): void {
     if (Math.hypot(x - this.x, z - this.z) >= c.move_m) {
