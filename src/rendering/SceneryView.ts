@@ -16,6 +16,35 @@ export interface SceneryQuality { bushes: number; detail_m: number; /** From her
 interface Square { spot: Spot; cards: number[]; /** Null while this part of the map is not loaded; so too below. */ card: MeshInstance | null }
 interface Chunk { box: BoundingBox; near: MeshInstance | null; far: MeshInstance | null; square: Square; plant: boolean }
 interface Tufts { box: BoundingBox; instance: MeshInstance | null; count: number }
+// Cards of leaves and needles (the upper half of the picture) crumble away as they turn edge-on, where they would show as streaks.
+const edgeGLSL = `
+uniform float alpha_ref;
+#ifdef PREPASS_PASS
+uniform vec3 view_position;
+#endif
+void alphaTest(float a) {
+#if defined(FORWARD_PASS) || defined(PREPASS_PASS)
+  float facing = abs(dot(normalize(cross(dFdx(vPositionW), dFdy(vPositionW))), normalize(view_position - vPositionW)));
+  float chip = fract(sin(dot(floor(vUv0 * 128.0), vec2(12.9898, 78.233))) * 43758.5453);
+  if (vUv0.y < 0.5 && chip > smoothstep(0.08, 0.32, facing)) discard;
+#endif
+  if (a < alpha_ref) discard;
+}
+`;
+const edgeWGSL = `
+uniform alpha_ref: f32;
+#ifdef PREPASS_PASS
+uniform view_position: vec3f;
+#endif
+fn alphaTest(a: f32) {
+#if defined(FORWARD_PASS) || defined(PREPASS_PASS)
+  let facing = abs(dot(normalize(cross(dpdx(vPositionW), dpdy(vPositionW))), normalize(uniform.view_position - vPositionW)));
+  let chip = fract(sin(dot(floor(vUv0 * 128.0), vec2f(12.9898, 78.233))) * 43758.5453);
+  if (vUv0.y < 0.5 && chip > smoothstep(0.08, 0.32, facing)) { discard; }
+#endif
+  if (a < uniform.alpha_ref) { discard; }
+}
+`;
 const SHAPES: Record<PlantKind, (seed: number, detail: boolean) => Shape> = { cedar, broadleaf, bush, rock };
 
 /** Plants, marker posts and guardrails, drawn many at a time: one draw call for each shape in each square of land. */
@@ -29,6 +58,8 @@ export class SceneryView {
     const picture = paint(), material = this.material(this.picture(PICTURE, PICTURE, picture)), up = new Quat(), at = new Vec3(), size = new Vec3();
     const place = (x: number, y: number, z: number, yaw: number, pitch: number, sx: number, sy: number, sz: number): Mat4 =>
       new Mat4().setTRS(at.set(x, y, z), up.setFromEulerAngles(pitch / DEG, yaw / DEG, 0), size.set(sx, sy, sz));
+    for (const [language, code] of [[SHADERLANGUAGE_GLSL, edgeGLSL], [SHADERLANGUAGE_WGSL, edgeWGSL]] as const) material.getShaderChunks(language).set('alphaTestPS', code);
+    material.update();
     const share = randomFrom(5), kinds = Object.keys(SHAPES) as PlantKind[], seeds = [3, 8], shapes = kinds.flatMap(kind => seeds.map(seed => SHAPES[kind](seed, true))), cards = bakeCards(shapes, picture);
     kinds.forEach((kind, k) => {
       const mine = plants.filter(p => p.kind === kind && (kind !== 'bush' || share() < quality.bushes));
@@ -223,8 +254,8 @@ function paint(): Uint8Array {
     for (let q = 0; q < long; q += 5) { const x = half / 2 + side * q, up = y + q * 0.4; stroke(x, up, x + side * (7 + r() * 6), up + 9 + r() * 7, 2.6); stroke(x, up, x + side * (5 + r() * 5), up - 5 - r() * 5, 2.4); }
   }
   // Leaves: a loose round cluster.
-  for (let k = 0; k < 230; k++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * (half / 2 - 20), g = gray(), tilt = r() * 3.2, long = 9 + r() * 7;
+  for (let k = 0; k < 420; k++) {
+    const a = r() * 6.3, d = Math.sqrt(r()) * (half / 2 - 20), g = gray(), tilt = r() * 3.2, long = 6 + r() * 5;
     both(x => { x.beginPath(); x.ellipse(half * 1.5 + Math.cos(a) * d, half / 2 + Math.sin(a) * d, long, long * 0.5, tilt, 0, 6.3); x.fill(); }, `rgb(${g},${g},${Math.round(g * 0.85)})`);
   }
   const solid = (cell: readonly number[], w: () => number, h: () => number, n: number): void => {
