@@ -38,6 +38,13 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-28
   ships: true
+- path: godot/assets/vehicles/vehicle_silvia_s15_drift.glb   # the same car without mesh compression, for the Godot version
+  origin: licensed
+  tool: "Blender 5.3.1, tools/blender/export_godot_glb.py"
+  source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-29
+  ships: false
 # CC BY 3.0 asks for a visible credit; the pause screen shows it (src/data/ui_strings.json).
 - path: assets/source/downloaded/tires_squal_loop.wav   # unchanged download
   origin: licensed
