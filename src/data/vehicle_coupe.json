@@ -54,6 +54,12 @@
     "shift_time_s": 0.18,
     "auto_upshift_rpm": 6900,
     "auto_downshift_rpm": 2700,
+    "auto_gentle_upshift_rpm": 3200,
+    "auto_gentle_downshift_rpm": 1500,
+    "auto_kickdown_rpm": 5200,
+    "auto_demand_rise_s": 0.6,
+    "auto_demand_fall_s": 1.0,
+    "auto_corner_steer": 0.25,
     "auto_downshift_sliding_rpm": 1400,
     "auto_hold_drift_angle_deg": 12
   },

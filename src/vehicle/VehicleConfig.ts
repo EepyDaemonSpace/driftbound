@@ -34,7 +34,13 @@ export interface VehicleDefinition {
   clutch: { max_torque_nm: number; bite_start_rpm: number; bite_full_rpm: number };
   transmission: {
     gear_ratios: number[]; final_drive: number; reverse_ratio: number; shift_time_s: number;
-    auto_upshift_rpm: number; auto_downshift_rpm: number; auto_downshift_sliding_rpm: number; auto_hold_drift_angle_deg: number;
+    /** Shift points at full demand, and driven gently. */
+    auto_upshift_rpm: number; auto_downshift_rpm: number; auto_gentle_upshift_rpm: number; auto_gentle_downshift_rpm: number;
+    /** Floored, it drops a gear if the engine then stays under this. Demand follows the pedals this quickly, up and down. */
+    auto_kickdown_rpm: number; auto_demand_rise_s: number; auto_demand_fall_s: number;
+    /** Steering past this share counts as cornering: it holds the gear and kicks down at once. */
+    auto_corner_steer: number;
+    auto_downshift_sliding_rpm: number; auto_hold_drift_angle_deg: number;
   };
   /** Locks are the share of axle torque the plates can move between the rear wheels. */
   differential: { type: string; accel_lock: number; decel_lock: number; preload_nm: number };
