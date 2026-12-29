@@ -69,7 +69,7 @@
     "defaults": "Reset to defaults",
     "keyboard": "Keyboard", "gamepad": "Gamepad", "waiting": "Press…", "standard": "Standard", "controls_hint": "Choose a key or button, then press the new one. Esc cancels, and always opens the menu.",
     "no_pad": "No gamepad found. Press a button on it to wake it up.",
-    "places_hint": "Places you have discovered.", "undiscovered": "Not discovered yet",
+    "places_hint": "Choose where to start.", "no_start": "Found, no starting point", "to_find": ["All places found.", "1 more to find. Drive around to discover it.", "%d more to find. Drive around to discover them."],
     "medals": "Medals", "landmarks": "Places found",
     "car": "Silvia S15 · rear-wheel drive · 5 gears", "car_about": "Light nose, quick steering and enough torque to hold second gear sideways.",
     "garage_tabs": { "setups": "Setups", "tuning": "Tuning", "colors": "Colors" }, "tuning_hint": "Changes work at once. To keep them, save them under a name in Setups.", "ready": "Ready-made setups", "yours": "Your setups", "save_as": "Name this setup", "save": "Save", "load": "Use", "remove": "Delete", "full": "Delete one of your 20 setups first.",

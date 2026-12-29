@@ -585,6 +585,28 @@ func test_smoke_stays_out_of_the_cabin_but_not_away_from_the_wheels() -> void:
 		assert_bool(inside.call(at)).is_false()
 
 
+func test_the_places_page_lists_found_places_and_counts_the_rest() -> void:
+	var menu := _game.menu
+	var save: Dictionary = menu._save
+	var before: Array = save.found
+	var all: Array = _game._landmarks.map(func(l: Dictionary) -> String: return l.id)
+	for found: Array in [[], ["garage", "pagoda", "yard"], all.slice(0, -1), all]:
+		save.found = found
+		menu.open("places")
+		var rows := menu._scroll.find_children("*", "Button", true, false)
+		assert_array(rows.map(func(b: Button) -> String: return b.get_meta("id"))).is_equal(all.filter(func(id: String) -> bool: return id == "garage" or id in found))
+		for l: Dictionary in _game._landmarks:
+			for b: Button in rows:
+				if b.get_meta("id") == l.id:
+					assert_bool(b.disabled).is_equal(not l.has("start"))
+		var hidden := all.size() - rows.size()
+		var last: Label = menu._scroll.find_children("*", "Label", true, false)[-1]
+		assert_str(last.text).starts_with("All" if hidden == 0 else str(hidden))
+		assert_str(last.text).not_contains("%")
+	save.found = before
+	menu.open("main")
+
+
 func test_places_are_discovered_and_colors_unlock() -> void:
 	await _drive()
 	assert_array(_game._data.found).contains(["garage"])

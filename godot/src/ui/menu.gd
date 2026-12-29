@@ -412,11 +412,16 @@ func _progress() -> Dictionary:
 func _draw_places() -> void:
 	_column.add_child(_hint(_t.places_hint))
 	var list := _list()
+	var hidden := 0
 	for l: Dictionary in _landmarks:
-		var known: bool = l.id in _save.found or l.id == "garage"
-		var b := _button(l.name if known else _t.undiscovered, _end_run.bind(func() -> void: drive_asked.emit(l.id)), l.id)
-		b.disabled = not known or not l.has("start")
-		list.add_child(b)
+		if not l.id in _save.found and l.id != "garage":
+			hidden += 1
+			continue
+		var b := _button(l.name, _end_run.bind(func() -> void: drive_asked.emit(l.id)), l.id)
+		b.disabled = not l.has("start")
+		list.add_child(_noted(b, _t.no_start if b.disabled else ""))
+	var left: String = _t.to_find[mini(hidden, 2)]
+	list.add_child(_hint(left % hidden if hidden > 1 else left))
 
 
 func _draw_challenges() -> void:
