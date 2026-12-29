@@ -23,13 +23,14 @@ const EDGE := 80.0
 ## Dark enough for long texts over a bright sky.
 const BACK := Color(Look.INK, 0.92)
 
-## The open screen: main, pause, places, challenges, garage, settings, controls or credits; empty while driving.
+## The open screen: main, pause, places, challenges, garage or settings; empty while driving.
 var screen := ""
 
 var _all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MapBuilder.TEXTS))
 var _t: Dictionary = _all.menu
 var _save: Dictionary
 var _keys: PlayerInput
+var _drive: Drive
 var _challenges: Array[Challenge]
 var _landmarks: Array
 ## Where Back leads in the end: the main menu, or the pause menu of a drive under way.
@@ -46,6 +47,10 @@ var _details := PanelContainer.new()
 var _foot := HBoxContainer.new()
 ## Goes that many tabs on; not valid on a screen without tabs.
 var _turn := Callable()
+## The tab open now, by its id.
+var _tab := ""
+## Fills the details again for the row in focus.
+var _tell := Callable()
 ## The row that led to the open screen, for the way back.
 var _came := ""
 ## Whether a gamepad was used last, so its buttons are the ones to name.
@@ -54,10 +59,11 @@ var _scroll: ScrollContainer
 var _drawing := false
 
 
-func _init(save: Dictionary, input: PlayerInput, challenges: Array[Challenge], landmarks: Array) -> void:
+func _init(save: Dictionary, input: PlayerInput, drive: Drive, landmarks: Array) -> void:
 	_save = save
 	_keys = input
-	_challenges = challenges
+	_drive = drive
+	_challenges = drive.challenges
 	_landmarks = landmarks
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Look.theme()
@@ -178,6 +184,8 @@ func _input(event: InputEvent) -> void:
 	if pad != _pad:
 		_pad = pad
 		_draw_foot()
+		if _details.visible:
+			_tell.call()
 
 
 func _focused() -> String:
@@ -192,18 +200,23 @@ func _redraw(fresh := false, row := "") -> void:
 	_drawing = true
 	_scroll = null
 	_turn = Callable()
+	_tab = ""
 	_details.visible = false
 	for old in _column.get_children():
 		_column.remove_child(old)
 		old.queue_free()
 	var p := _progress()
 	_tally.text = "%s %d/%d   ·   %s %d/%d" % [_t.medals, p.medals, _challenges.size(), _t.landmarks, p.found, _landmarks.size()]
+	var soon := Rewards.nearest(p) if screen in ["main", "pause"] else {}
+	if soon:
+		var more: Array = _t.more[soon.need]
+		_tally.text += "\n%s: %s (%s), %s" % [_t.next_unlock, soon.item.name, _t[soon.part], more[0] if soon.missing == 1 else more[1] % soon.missing]
 	var title := Look.label({ main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), 64, Look.CREAM, 700)
 	title.add_theme_font_override("font", Look.leaning())
 	_column.add_child(title)
 	call("_draw_" + screen)
 	_draw_foot()
-	# A new screen starts in its list, not on its tabs.
+	# A new screen starts in its list, not on its tabs; with nothing to choose there, on the open tab.
 	var places: Array[Control] = [_column, _foot]
 	if _scroll:
 		places.push_front(_scroll)
@@ -213,6 +226,8 @@ func _redraw(fresh := false, row := "") -> void:
 			if c.focus_mode == FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled):
 				if to == null or (id and c.get_meta("id", "") == id):
 					to = c
+		if to == null and id == "":
+			id = _tab
 	if to:
 		to.grab_focus()
 	if _scroll and not fresh:
@@ -246,19 +261,52 @@ func _draw_foot() -> void:
 
 
 func _draw_main() -> void:
-	_column.add_child(_big(_t.drive, func() -> void: drive_asked.emit(_save.spawn)))
+	var from: String = _landmarks[0].name
+	for l: Dictionary in _landmarks:
+		if l.id == _save.spawn and l.id in _save.found:
+			from = l.name
+	_column.add_child(_big(_t.drive, func() -> void: drive_asked.emit(_save.spawn), from))
 	_links()
 	_column.add_child(_button(_t.exit, func() -> void: exit_asked.emit(), "exit"))
 
 
 func _draw_pause() -> void:
 	_column.add_child(_big(_t.resume, func() -> void: resume_asked.emit()))
+	var c := _drive.chosen
+	if c and (c.running or c.result):
+		_column.add_child(_noted(_button(_t.restart, func() -> void: challenge_asked.emit(c), "restart"), c.name))
+	else:
+		c = null
 	_links()
 	_column.add_child(_button(_t.quit, open.bind("main"), "quit"))
+	for row in _column.find_children("*", "Button", false, false):
+		if c:
+			_explain(row, c.name, _t.kinds[c.kind], "", _so_far.bind(c))
+		else:
+			_explain(row, _t.all_keys, "", "", func(rows: Control) -> void: rows.add_child(Hud.key_list(_all, _keys, _pad)))
+
+
+## The event under way, or its result.
+func _so_far(rows: Control, c: Challenge) -> void:
+	rows.add_child(RouteMap.new(c.route, c.share))
+	var line := HBoxContainer.new()
+	var score := c.score(_drive.scoring) if c.running else c.result.score
+	var value := Look.label(Rewards.result_text(c.kind, score, _all), 44, Look.CREAM, 700)
+	value.add_theme_font_override("font", Look.leaning())
+	value.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(value)
+	var tier := c.tier_for(score) if c.running and not c.low_wins else c.result.tier if c.result else ""
+	if tier:
+		line.add_child(Look.label(_all.zone[tier], 26))
+		line.add_child(_medal(tier, true))
+	rows.add_child(line)
+	var best := Rewards.best_text(c, _all)
+	if best:
+		rows.add_child(_wrapped(best, 20))
 
 
 func _links() -> void:
-	for to: String in ["places", "challenges", "garage", "settings", "controls", "credits"]:
+	for to: String in ["challenges", "places", "garage", "settings"]:
 		_column.add_child(_button(_t[to], open.bind(to), to))
 
 
@@ -298,6 +346,9 @@ func _draw_credits() -> void:
 func _draw_settings() -> void:
 	var ids: Array = _t.sections.keys()
 	_tabs(ids.map(func(s: String) -> String: return _t.sections[s]), ids, _section, func(s: String) -> void: _section = s)
+	if _section in ["controls", "credits"]:
+		call("_draw_" + _section)
+		return
 	var list := _list()
 	for s: Dictionary in Settings.sections()[_section]:
 		_setting(list, s)
@@ -473,7 +524,7 @@ func _draw_colors() -> void:
 			b.custom_minimum_size.x = 220.0
 			b.disabled = not open
 			if not open:
-				b.text += "\n%s %s" % [_t.need, ", ".join(i.needs.keys().map(func(k: String) -> String: return "%d %s" % [i.needs[k], _t.needs[k]]))]
+				b.text += "\n%s %s" % [_t.need, ", ".join(i.needs.keys().map(func(k: String) -> String: return "%d %s" % [i.needs[k], _t.needs[k][int(i.needs[k] != 1)]]))]
 				b.add_theme_font_size_override("font_size", 20)
 			elif "%s.%s" % [part[0], i.id] in _save.fresh:
 				b.text += " · " + _t.new
@@ -503,7 +554,7 @@ func _button(words: String, does: Callable, id: String) -> Button:
 	return b
 
 
-func _big(words: String, does: Callable) -> Button:
+func _big(words: String, does: Callable, note := "") -> Button:
 	var b := _button(words, does, "first")
 	b.add_theme_font_override("font", Look.font(700))
 	b.add_theme_font_size_override("font_size", 32)
@@ -511,6 +562,18 @@ func _big(words: String, does: Callable) -> Button:
 		b.add_theme_stylebox_override(state[0], Look.slant(Look.AMBER.lightened(state[1])))
 	for color: String in ["font_color", "font_hover_color", "font_focus_color"]:
 		b.add_theme_color_override(color, Look.DARK)
+	return _noted(b, note, Look.DARK)
+
+
+## Puts smaller words at the right end of a button.
+func _noted(b: Button, note: String, color := Look.QUIET) -> Button:
+	var l := Look.label(note, 20, color)
+	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	l.offset_right = -20.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	b.add_child(l)
 	return b
 
 
@@ -525,12 +588,17 @@ func _choice(words: String, on: bool, does: Callable, id: String) -> Button:
 
 ## The tabs of a screen. `pick` takes the id of the new one.
 func _tabs(names: Array, ids: Array, now: Variant, pick: Callable) -> void:
+	_tab = "tab.%s" % now
 	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 6)
 	var go := func(id: Variant) -> void:
 		pick.call(id)
 		_redraw(true)
 	for i in ids.size():
-		line.add_child(_choice(names[i], ids[i] == now, go.bind(ids[i]), "tab.%s" % ids[i]))
+		var b := _choice(names[i], ids[i] == now, go.bind(ids[i]), "tab.%s" % ids[i])
+		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size.y = 44.0
+		line.add_child(b)
 	_column.add_child(line)
 	_turn = func(step: int) -> void: go.call(ids[posmod(ids.find(now) + step, ids.size())])
 
@@ -553,7 +621,9 @@ func _explain(what: Control, title: String, words: String, usual := "", more := 
 		_details.visible = true
 	for c: Control in [what] + what.find_children("*", "Control", true, false):
 		if c.focus_mode == FOCUS_ALL:
-			c.focus_entered.connect(tell)
+			c.focus_entered.connect(func() -> void:
+				_tell = tell
+				tell.call())
 
 
 ## A challenge in the list: name, kind and the medal held. Its marks and records stand in the details.

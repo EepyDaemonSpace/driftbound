@@ -26,6 +26,18 @@ static func earned(done: Dictionary) -> Dictionary[String, Dictionary]:
 	return out
 
 
+## The locked item with the least still missing, as { part, item, need, missing }; empty once all is open.
+static func nearest(done: Dictionary) -> Dictionary:
+	var out := {}
+	for part: Array in [["paint", Setup.data().paints], ["rims", Setup.data().rims]]:
+		for i: Dictionary in part[1]:
+			for k: String in i.get("needs", {}):
+				var missing: int = i.needs[k] - done[k]
+				if missing > 0 and (out.is_empty() or missing < out.missing):
+					out = { part = part[0], item = i, need = k, missing = missing }
+	return out
+
+
 ## A challenge's result in its own unit. `words`: ui_strings.json.
 static func result_text(kind: String, n: float, words: Dictionary) -> String:
 	match kind:

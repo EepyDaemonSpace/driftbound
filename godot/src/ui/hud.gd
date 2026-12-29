@@ -79,17 +79,30 @@ func apply() -> void:
 	_help.visible = _own.help
 	for old in _help.get_children():
 		old.free()
+	_help.add_child(key_list(_text, _input))
+
+
+## The list of keys, or of gamepad buttons.
+static func key_list(text: Dictionary, input: PlayerInput, pad := false) -> Control:
 	var rows := GridContainer.new()
 	rows.columns = 2
 	rows.add_theme_constant_override("h_separation", 18)
-	for line: Array in _text.help:
+	for line: Array in text.help:
+		var names: Array[String] = []
+		for action: String in line[0]:
+			if pad and action in ["steer_left", "steer_right"]:
+				names = [text.menu.left_stick]
+			elif not pad or input.button(action) >= 0:
+				names.append(input.short(action, pad))
+		if names.is_empty():
+			continue
 		var caps := HBoxContainer.new()
 		caps.add_theme_constant_override("separation", 6)
-		for action: String in line[0]:
-			caps.add_child(Look.cap(_input.short(action)))
+		for words in names:
+			caps.add_child(Look.cap(words))
 		rows.add_child(caps)
 		rows.add_child(Look.label(line[1], 20))
-	_help.add_child(rows)
+	return rows
 
 
 ## Shows a driving tip, or none.

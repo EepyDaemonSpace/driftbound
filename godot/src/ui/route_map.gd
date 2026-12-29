@@ -6,10 +6,13 @@ const ROOM := 24.0
 const HIGH := 200.0
 
 var _route: Route
+## How far a run has come, 0 to 1; the road still ahead is drawn dim. Below 0 for none.
+var _share: float
 
 
-func _init(route: Route) -> void:
+func _init(route: Route, share := -1.0) -> void:
 	_route = route
+	_share = share
 	custom_minimum_size.y = HIGH
 
 
@@ -34,13 +37,26 @@ func _draw() -> void:
 			drawn.append(put * p)
 	drawn.append(put * line[-1])
 	draw_polyline(drawn, Color(Look.DARK, 0.9), 13.0, true)
-	draw_polyline(drawn, Look.CREAM, 7.0, true)
+	if _share < 0.0:
+		draw_polyline(drawn, Look.CREAM, 7.0, true)
+	else:
+		draw_polyline(drawn, Color(Look.CREAM, 0.3), 7.0, true)
+		var covered := PackedVector2Array()
+		for i in _route.line.size():
+			if _route.at[i] <= _share * _route.length:
+				covered.append(put * line[i])
+		if covered.size() > 1:
+			draw_polyline(covered, Look.AMBER, 7.0, true)
 	for clip in _route.clips:
 		draw_circle(put * clip, 7.0, Look.AMBER, false, 3.0, true)
 	var way := (drawn[mini(3, drawn.size() - 1)] - drawn[0]).angle()
 	# On a lap both ends meet, so the flag stands beside the road.
 	_flag(drawn[-1] if drawn[-1].distance_to(drawn[0]) > 30.0 else drawn[-1] + Vector2(0.0, -26.0).rotated(way))
 	_start(drawn[0], way)
+	if _share > 0.0:
+		var here := put * line[clampi(_route.at.bsearch(_share * _route.length), 0, line.size() - 1)]
+		draw_circle(here, 11.0, Look.DARK, true, -1.0, true)
+		draw_circle(here, 8.0, Color.WHITE, true, -1.0, true)
 
 
 ## An arrow the way the run goes.

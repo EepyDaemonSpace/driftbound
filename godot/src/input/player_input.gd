@@ -10,7 +10,7 @@ const DATA := "res://data/input_bindings.json"
 const DRIVING := ["throttle", "brake", "steer_left", "steer_right", "handbrake", "clutch"]
 ## Triggers are stored as this plus their axis, beside the plain numbers of buttons.
 const AXIS := 100
-const PAD_NAMES := { 0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "Left stick", 8: "Right stick", 9: "LB", 10: "RB", 11: "D-pad up", 12: "D-pad down", 13: "D-pad left", 14: "D-pad right", 104: "LT", 105: "RT" }
+const PAD_NAMES := { 0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "Left stick click", 8: "Right stick click", 9: "LB", 10: "RB", 11: "D-pad up", 12: "D-pad down", 13: "D-pad left", 14: "D-pad right", 104: "LT", 105: "RT" }
 const KEY_NAMES := { "Up": "↑", "Down": "↓", "Left": "←", "Right": "→", "Minus": "-", "Equal": "=", "Kp Subtract": "Num -", "Kp Add": "Num +" }
 
 var car: Car
@@ -65,8 +65,10 @@ func say(action: String, pad := false) -> String:
 	return " / ".join(keys(action).map(key_name)) if keys(action) else "–"
 
 
-## An action's first key, for tips; its button when it has no key.
-func short(action: String) -> String:
+## An action's first key, for tips; its button when it has no key, or when asked for.
+func short(action: String, pad := false) -> String:
+	if pad:
+		return say(action, true)
 	return key_name(keys(action)[0]) if keys(action) else say(action, true)
 
 

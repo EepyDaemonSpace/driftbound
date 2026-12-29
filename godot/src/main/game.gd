@@ -82,7 +82,7 @@ func _build() -> void:
 	hud = Hud.new(drive, _input, _data.settings)
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	screens.add_child(hud)
-	menu = Menu.new(_data, _input, drive.challenges, _landmarks)
+	menu = Menu.new(_data, _input, drive, _landmarks)
 	screens.add_child(menu)
 	menu.drive_asked.connect(start_from)
 	menu.resume_asked.connect(resume)

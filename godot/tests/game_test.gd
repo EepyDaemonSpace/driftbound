@@ -84,7 +84,7 @@ func test_enter_starts_the_drive_the_keys_drive_the_car_and_escape_stops_everyth
 
 
 func test_every_screen_opens_with_something_chosen_and_goes_back() -> void:
-	for screen: String in ["places", "challenges", "garage", "settings", "controls", "credits"]:
+	for screen: String in ["places", "challenges", "garage", "settings"]:
 		_game.menu.open("main")
 		_game.menu.open(screen)
 		await _steps(1)
@@ -119,7 +119,8 @@ func _focused() -> String:
 func test_the_down_key_walks_from_the_first_row_of_every_screen_to_back() -> void:
 	for screen: String in ["places", "challenges", "garage", "settings", "controls"]:
 		_game.menu.open("main")
-		_game.menu.open(screen)
+		_game.menu._section = "controls" if screen == "controls" else "graphics"
+		_game.menu.open("settings" if screen == "controls" else screen)
 		await _steps(3)
 		var walked := [_focused()]
 		for i in 60:
@@ -133,6 +134,7 @@ func test_the_down_key_walks_from_the_first_row_of_every_screen_to_back() -> voi
 		assert_str(_focused()).override_failure_message("%s: %s" % [screen, walked]).is_equal("back")
 		var rows: int = { places = 2, challenges = _game.drive.challenges.size() + 1, garage = 25, settings = 9, controls = 20 }[screen]
 		assert_int(walked.size()).override_failure_message("%s: %s" % [screen, walked]).is_greater_equal(rows)
+	_game.menu._section = "graphics"
 
 
 func test_the_filter_lists_one_kind_of_event_and_every_event_has_facts() -> void:
@@ -146,6 +148,40 @@ func test_the_filter_lists_one_kind_of_event_and_every_event_has_facts() -> void
 		menu._turn.call(1)
 	assert_str(menu._kind).is_empty()
 	menu.open("main")
+
+
+func test_the_pause_menu_restarts_the_event_under_way_and_shows_it() -> void:
+	await _drive()
+	var menu := _game.menu
+	var ids := func() -> Array: return menu._column.find_children("*", "Button", false, false).map(func(b: Button) -> String: return b.get_meta("id"))
+	_game.drive.chosen = null
+	_game._open("pause")
+	assert_array(ids.call()).is_equal(["first", "challenges", "places", "garage", "settings", "quit"])
+	assert_bool(menu._details.visible).is_true()
+	_game.resume()
+	var c: Challenge = _game.drive.challenges[0]
+	_game.drive.start_challenge(c)
+	c.begin(_game.drive.scoring)
+	c.progress = 100.0
+	_game._open("pause")
+	assert_array(ids.call()).is_equal(["first", "restart", "challenges", "places", "garage", "settings", "quit"])
+	await _steps(2)
+	await _tap("Down")
+	assert_str(_focused()).is_equal("restart")
+	await _tap("Enter")
+	assert_str(menu.screen).is_empty()
+	assert_bool(get_tree().paused).is_false()
+	assert_float(c.progress).is_equal(0.0)
+	var at := Vector2(_game.car.global_position.x, _game.car.global_position.z)
+	assert_float(at.distance_to(Vector2(c.route.run_up.x, c.route.run_up.z))).is_less(1.0)
+	_game.drive.chosen = null
+
+
+func test_the_next_unlock_is_the_one_with_the_least_missing() -> void:
+	assert_str(Rewards.nearest({ medals = 0, golds = 0, found = 0 }).item.id).is_equal("bronze")
+	var place := Rewards.nearest({ medals = 1, golds = 1, found = 2 })
+	assert_array([place.need, place.missing]).is_equal(["found", 1])
+	assert_dict(Rewards.nearest({ medals = 99, golds = 99, found = 99 })).is_empty()
 
 
 func test_back_leads_to_the_row_the_player_came_from() -> void:
@@ -170,7 +206,8 @@ func test_q_and_e_or_the_shoulder_buttons_change_the_tab_and_the_bottom_line_nam
 	assert_str(_focused()).is_equal("volume")
 	await _tap("Q")
 	await _tap("Q")
-	assert_str(menu._section).is_equal("display")
+	assert_str(menu._section).is_equal("credits")
+	assert_str(_focused()).is_equal("tab.credits")
 	assert_array(caps.call()).contains(["Q", "E", "Esc"])
 	var shoulder := InputEventJoypadButton.new()
 	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
@@ -202,8 +239,8 @@ func test_q_and_e_or_the_shoulder_buttons_change_the_tab_and_the_bottom_line_nam
 ## The frame is made of containers, so nothing can overlap as long as everything fits.
 func test_every_menu_fits_the_smallest_screen_with_any_row_in_focus() -> void:
 	var menu := _game.menu
-	for screen: String in ["main", "pause", "places", "challenges", "garage", "settings", "controls", "credits"]:
-		for tab in { settings = 5, garage = 2, challenges = 6 }.get(screen, 1) as int:
+	for screen: String in ["main", "pause", "places", "challenges", "garage", "settings"]:
+		for tab in { settings = 7, garage = 2, challenges = 6 }.get(screen, 1) as int:
 			menu.open(screen)
 			if tab:
 				menu._turn.call(1)
