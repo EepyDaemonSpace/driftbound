@@ -661,6 +661,39 @@ func test_unlocks_are_announced_one_by_one_and_marked_new_until_the_colors_were_
 	_game._tell_unlocks()
 
 
+func test_the_key_list_shows_only_at_the_start_of_the_first_drives() -> void:
+	var hud := _game.hud
+	var rule: Dictionary = _game._cfg.key_list
+	_game._data.drives = 0
+	for drive in int(rule.drives) + 1:
+		_game.menu.open("main")
+		await _drive()
+		var first: bool = drive < rule.drives
+		assert_bool(hud._help.visible).override_failure_message("drive %d" % (drive + 1)).is_equal(first)
+		if drive == 0: # a pause neither starts it again nor counts as a drive
+			hud._clock += rule.seconds / 2.0
+			_game._open("pause")
+			_game.resume()
+			await _steps(2)
+			assert_bool(hud._help.visible).is_true()
+			assert_int(_game._data.drives).is_equal(1)
+			hud._clock += rule.seconds / 2.0
+			await _steps(2)
+			assert_bool(hud._help.visible).is_false()
+			_game._open("pause")
+			_game.resume()
+			await _steps(2)
+			assert_bool(hud._help.visible).is_false()
+	assert_int(_game._data.drives).is_equal(int(rule.drives))
+	# Its key shows it at any time, for as long as wanted.
+	await _tap("H")
+	hud._clock += 1000.0
+	await _steps(2)
+	assert_bool(hud._help.visible).is_true()
+	await _tap("H")
+	assert_bool(hud._help.visible).is_false()
+
+
 func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
 	await _drive()
 	var hud := _game.hud

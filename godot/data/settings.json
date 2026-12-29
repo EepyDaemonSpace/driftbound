@@ -20,8 +20,7 @@
     {"id": "assist", "name": "Steering assist", "default": true, "hint": "Does most of the countersteering in a slide. Off is harder and spins more easily. Scores count the same with any assist."},
     {"id": "smooth_throttle", "name": "Throttle smoothing", "default": false, "hint": "The accelerator comes on more slowly."},
     {"id": "abs", "name": "Brake assist", "default": false, "hint": "Eases the brakes when a wheel is about to lock. The handbrake still locks the rear."},
-    {"id": "tutorial", "name": "Driving tips", "default": true, "hint": "Turning this on starts the lessons again."},
-    {"id": "help", "name": "List of keys on screen", "default": true}
+    {"id": "tutorial", "name": "Driving tips", "default": true, "hint": "Turning this on starts the lessons again."}
   ],
   "camera": [
     {"id": "camera", "name": "View", "options": [["chase", "Chase"], ["close", "Close chase"], ["cockpit", "Cockpit"], ["hood", "Hood"], ["bumper", "Bumper"]], "default": "chase"},

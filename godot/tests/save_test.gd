@@ -32,6 +32,7 @@ func _change(d: Dictionary) -> void:
 	d.look = { paint = "red", rims = "black" }
 	d.spawn = "yard"
 	d.lessons = 3
+	d.drives = 2
 
 
 func test_a_save_gives_back_everything_it_was_given() -> void:
@@ -45,7 +46,7 @@ func test_a_save_gives_back_everything_it_was_given() -> void:
 
 
 func test_only_bad_values_are_replaced() -> void:
-	var got := Saves.read('{"version":1,"settings":{"volume":9,"muted":"yes","assist":false,"quality":"toString"},"scores":{"combo":-4,"zones":{"a":"x","b":12},"before":{"combo":"x","zones":{"a":5,"b":{"score":1,"medal":"wood"},"c":{"score":3,"medal":""}}}},"keys":{"camera":"X","zone":["B"]},"pad":{"reset":999,"zone":4},"found":["yard","yard",5],"setup":{"rear_grip":40,"front_grip":1.1},"setups":["x",{"name":""},{"name":"ok"}],"look":7,"spawn":1,"lessons":-1}')
+	var got := Saves.read('{"version":1,"settings":{"volume":9,"muted":"yes","assist":false,"quality":"toString"},"scores":{"combo":-4,"zones":{"a":"x","b":12},"before":{"combo":"x","zones":{"a":5,"b":{"score":1,"medal":"wood"},"c":{"score":3,"medal":""}}}},"keys":{"camera":"X","zone":["B"]},"pad":{"reset":999,"zone":4},"found":["yard","yard",5],"setup":{"rear_grip":40,"front_grip":1.1},"setups":["x",{"name":""},{"name":"ok"}],"look":7,"spawn":1,"lessons":-1,"drives":"many"}')
 	assert_int(got.state).is_equal(Saves.State.OK)
 	var want := _fresh.duplicate(true)
 	want.settings.assist = false

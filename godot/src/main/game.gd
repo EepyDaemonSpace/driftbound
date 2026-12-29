@@ -25,7 +25,8 @@ var _input: PlayerInput
 var _effects: TireEffects
 var _audio: GameAudio
 var _text: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MapBuilder.TEXTS))
-var _bay: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving_settings.json")).camera.showcase
+var _cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving_settings.json"))
+var _bay: Dictionary = _cfg.camera.showcase
 var _trunks := PackedVector2Array()
 var _ambience: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameAudio.DATA)).ambience
 var _landmarks: Array
@@ -172,11 +173,21 @@ func resume() -> void:
 
 func _go() -> void:
 	menu.close()
+	if camera.showcase: # a new drive, not a pause
+		_show_keys_at_first()
 	camera.showcase = false
 	camera.snap()
 	_input.in_menu = false
 	hud.visible = true
 	get_tree().paused = false
+
+
+## A new player sees the list of keys at the start of the first drives. Later its own key shows it.
+func _show_keys_at_first() -> void:
+	var first: bool = _data.drives < _cfg.key_list.drives
+	hud.show_keys(_cfg.key_list.seconds if first else 0.0)
+	if first:
+		_data.drives += 1
 
 
 ## Puts the car on show in the garage. The world runs on behind the menu, so it settles on its springs.
@@ -276,7 +287,7 @@ func _on_pressed(action: String) -> void:
 		"forces": _model.show_forces = not _model.show_forces
 		"transmission": _flip("automatic")
 		"assist": _flip("assist")
-		"help": _flip("help")
+		"help": hud.toggle_keys()
 		"mute":
 			_flip("muted")
 			hud.show_volume(0.0 if own.muted else own.volume)

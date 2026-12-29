@@ -38,6 +38,7 @@ var _news: Array[Array] = []
 var _told := ""
 var _found_until := 0.0
 var _volume_until := 0.0
+var _help_until := 0.0
 var _clock := 0.0
 
 
@@ -59,6 +60,7 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 	_telemetry.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_telemetry.add_theme_font_override("font", _even_font())
 	_telemetry.get_parent().visible = false
+	_help.visible = false
 	add_child(_help)
 	_help.add_theme_stylebox_override("panel", Look.panel())
 	for node: Node in find_children("*", "Control", true, false):
@@ -76,7 +78,6 @@ func apply() -> void:
 	_dash.solid = solid
 	_meter.solid = solid
 	_card.solid = solid
-	_help.visible = _own.help
 	for old in _help.get_children():
 		old.free()
 	_help.add_child(key_list(_text, _input))
@@ -115,6 +116,17 @@ func announce(words: String, seconds: float) -> void:
 	_news.append([words, seconds])
 
 
+## Shows the list of keys for a while. 0 hides it.
+func show_keys(seconds: float) -> void:
+	_help.visible = seconds > 0.0
+	_help_until = _clock + seconds
+
+
+## Shows the list of keys until asked again, or hides it.
+func toggle_keys() -> void:
+	show_keys(0.0 if _help.visible else INF)
+
+
 func toggle_telemetry() -> void:
 	var box: Control = _telemetry.get_parent()
 	box.visible = not box.visible
@@ -140,6 +152,8 @@ func _process(dt: float) -> void:
 	_tell(dt)
 	if _clock > _volume_until:
 		_say(_volume, "")
+	if _clock > _help_until:
+		_help.visible = false
 	if _telemetry.is_visible_in_tree():
 		_telemetry.text = _report()
 	_place(get_viewport_rect().size / scale)

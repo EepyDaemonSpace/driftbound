@@ -60,7 +60,7 @@ set the game to **High performance**. Speed on an RTX 3050 Ti laptop at
 | Clutch | Shift | B |
 | Shift up / down | E / Q | RB / LB |
 | Automatic or manual | M | View |
-| Start or restart a challenge, open the garage | F | X |
+| Start or restart an event, open the garage | F | X |
 | Back on the nearest road | R | Y |
 | Back to the garage | Backspace | |
 | Change view | C | Left stick click |

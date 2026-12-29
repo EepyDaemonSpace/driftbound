@@ -12,7 +12,7 @@ enum State { OK, DAMAGED, NEWER }
 ## What is kept: settings, keys and pad (the player's own bindings by action), scores (combo, zones and times by
 ## challenge; rules, the scoring they were made under; before, the ones retire() put aside), found (landmark ids), setup and setups ({ name, setup }), look (paint, rims), fresh (unlocked items not
 ## yet seen in the garage, see Rewards.earned), spawn (landmark id) and
-## lessons (finished).
+## lessons (finished) and drives (begun, counted only while the key list still shows by itself).
 var data: Dictionary
 
 var _file: String
@@ -71,6 +71,7 @@ static func read(text: String) -> Dictionary:
 		look = { paint = look.paint if _is_text(look.get("paint")) else "original", rims = look.rims if _is_text(look.get("rims")) else "original" },
 		spawn = r.spawn if _is_text(r.get("spawn")) else "garage",
 		lessons = int(r.lessons) if _is_score(r.get("lessons")) else 0,
+		drives = int(r.drives) if _is_score(r.get("drives")) else 0,
 	} }
 
 
