@@ -9,6 +9,9 @@
 Thumbs.db
 Desktop.ini
 
+# === Game design documents: kept on the owner's computer only ===
+design/driftbound-gdd*.md
+
 # === Claude Code Local ===
 .claude/settings.local.json
 CLAUDE.local.md

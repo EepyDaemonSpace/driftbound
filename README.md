@@ -104,8 +104,7 @@ have a window, so not with `--headless`:
 godot --path godot -s res://tools/build_map.gd
 ```
 
-The design is in [design/driftbound-gdd.md](design/driftbound-gdd.md), and the
-handling choices in
+The handling choices are in
 [docs/architecture/adr-0001-vehicle-physics.md](docs/architecture/adr-0001-vehicle-physics.md).
 An earlier version ran in the browser; it is in the git history up to `74fbed8`.
 
