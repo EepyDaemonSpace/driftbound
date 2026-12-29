@@ -694,6 +694,47 @@ func test_the_key_list_shows_only_at_the_start_of_the_first_drives() -> void:
 	assert_bool(hud._help.visible).is_false()
 
 
+func test_the_display_level_decides_what_shows() -> void:
+	var hud := _game.hud
+	var own: Dictionary = _game._data.settings
+	var shows := func(what: Control) -> bool: return what.is_visible_in_tree()
+	for level: String in ["full", "small", "off"]:
+		own.hud = level
+		_game._apply_settings()
+		_game._data.drives = 0
+		_game.drive.lessons = 0
+		_game.menu.open("main")
+		await _drive()
+		_game.drive.start_challenge(_game.drive.challenges[0])
+		hud._news.clear()
+		hud._found_until = 0.0
+		hud.announce("News", 100.0)
+		await _steps(3)
+		var full := level == "full"
+		var some := level != "off"
+		var note := "at " + level
+		assert_bool(shows.call(hud._dash)).override_failure_message("gauge " + note).is_equal(some)
+		assert_bool(shows.call(hud._card)).override_failure_message("card " + note).is_equal(some)
+		assert_bool(shows.call(hud._lesson)).override_failure_message("tip " + note).is_equal(full)
+		assert_bool(shows.call(hud._found)).override_failure_message("news " + note).is_equal(full)
+		assert_bool(shows.call(hud._help)).override_failure_message("keys " + note).is_equal(full)
+		hud.prompt = "Urgent"
+		hud._tell(0.0)
+		assert_bool(shows.call(hud._found)).override_failure_message("urgent " + note).is_equal(some)
+		# Whatever the player asks for shows at every level.
+		hud.show_keys(0.0)
+		hud.toggle_keys()
+		hud.show_volume(0.5)
+		await _steps(2)
+		assert_bool(shows.call(hud._help) and shows.call(hud._volume)).override_failure_message("asked for " + note).is_true()
+		hud.show_keys(0.0)
+		hud._news.clear()
+		hud._found_until = 0.0
+	own.hud = "full"
+	_game._apply_settings()
+	_game.drive.chosen = null
+
+
 func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
 	await _drive()
 	var hud := _game.hud

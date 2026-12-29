@@ -18,6 +18,8 @@ var _car: Car
 var _input: PlayerInput
 var _own: Dictionary
 var _boxes: Array[PanelContainer] = []
+## Holds what the display level Small keeps.
+var _gauges := Control.new()
 var _dash := Dash.new()
 var _meter := DriftMeter.new()
 var _card := EventCard.new()
@@ -51,8 +53,9 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 	_dash.unit = _text.speed_unit
 	_meter.ideal = Vector2(_scoring.angle_ideal_low_deg, _scoring.angle_ideal_high_deg)
 	_meter.edge_words = "%s +%d%%" % [_text.edge, roundi((_scoring.edge_bonus - 1.0) * 100.0)]
+	add_child(_gauges)
 	for part: Control in [_dash, _meter, _card]:
-		add_child(part)
+		_gauges.add_child(part)
 	for box: Label in [_lesson, _found, _volume, _telemetry]:
 		add_child(box.get_parent())
 	_lesson.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -70,6 +73,7 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 ## Puts the display settings and the player's keys in force.
 func apply() -> void:
 	scale = Vector2.ONE * _own.hud_scale
+	_gauges.visible = _own.hud != "off"
 	var solid: bool = _own.high_contrast
 	for box in _boxes:
 		box.add_theme_stylebox_override("panel", Look.solid() if solid else Look.slant(Look.INK))
@@ -108,7 +112,7 @@ static func key_list(text: Dictionary, input: PlayerInput, pad := false) -> Cont
 
 ## Shows a driving tip, or none.
 func show_lesson(number: int) -> void:
-	_say(_lesson, _input.fill(_text.lessons[number]) if number < _text.lessons.size() else "")
+	_say(_lesson, _input.fill(_text.lessons[number]) if number < _text.lessons.size() and _own.hud == "full" else "")
 
 
 ## Shows words above the car for a while, after any that came before.
@@ -152,7 +156,7 @@ func _process(dt: float) -> void:
 	_tell(dt)
 	if _clock > _volume_until:
 		_say(_volume, "")
-	if _clock > _help_until:
+	if _clock > _help_until or (_own.hud != "full" and _help_until != INF): # asked for by its key, it stays
 		_help.visible = false
 	if _telemetry.is_visible_in_tree():
 		_telemetry.text = _report()
@@ -184,7 +188,8 @@ func _follow_combo(s: DriftScoring) -> void:
 			_meter.finish("+" + Rewards.grouped(s.last_total), "%s %s   ·   %s %s" % [_text.banked, Rewards.grouped(s.banked), _text.best, Rewards.grouped(s.best)], Look.AMBER)
 
 
-## Shows what cannot wait, else the news one after the other. News waits while something urgent is up.
+## Shows what cannot wait, else the news one after the other. News waits while something urgent is up. The display
+## level Small shows only what cannot wait, and Off neither; news that nobody saw is not kept for later.
 func _tell(dt: float) -> void:
 	var urgent := ""
 	# On its roof or side it will not drive on by itself.
@@ -198,7 +203,8 @@ func _tell(dt: float) -> void:
 		var next: Array = _news.pop_front() if _news else ["", 0.0]
 		_told = next[0]
 		_found_until = _clock + next[1]
-	_say(_found, urgent if urgent else _told)
+	var words := urgent if urgent else _told if _own.hud == "full" else ""
+	_say(_found, words if _own.hud != "off" else "")
 
 
 ## The challenge's card: its medals near the start, progress and score during a run, then the result.
