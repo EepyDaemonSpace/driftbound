@@ -1,0 +1,71 @@
+{
+  "id": "silvia_s15_drift",
+  "display_name": "Silvia S15",
+  "drivetrain": "RWD",
+  "mass_kg": 1250,
+  "inertia_kgm2": { "pitch": 1750, "yaw": 2600, "roll": 480 },
+  "com_height_m": 0.46,
+  "front_weight_fraction": 0.53,
+  "wheelbase_m": 2.55,
+  "track_width_front_m": 1.5,
+  "track_width_rear_m": 1.5,
+  "wheel_radius_m": 0.31,
+  "wheel_inertia_kgm2": 1.2,
+  "chassis_half_extents_m": { "x": 0.85, "y": 0.3, "z": 2.1 },
+  "suspension": {
+    "hardpoint_height_m": 0.25,
+    "travel_m": 0.16,
+    "bump_stop_rate_npm": 200000,
+    "max_load_n": 25000,
+    "front": { "spring_rate_npm": 48000, "damping_nspm": 3600, "anti_roll_npm": 14000 },
+    "rear": { "spring_rate_npm": 42000, "damping_nspm": 3300, "anti_roll_npm": 9000 }
+  },
+  "tires": {
+    "friction": 1.05,
+    "peak_slip_ratio": 0.12,
+    "peak_slip_angle_deg": 8.5,
+    "curve_shape": 1.12,
+    "load_sensitivity": 0.08,
+    "min_slip_speed_mps": 3,
+    "front_grip_scale": 1.0,
+    "rear_grip_scale": 1.08,
+    "front_side_scale": 1, "rear_side_scale": 1, "front_drive_scale": 1, "rear_drive_scale": 1
+  },
+  "engine": {
+    "idle_rpm": 900,
+    "redline_rpm": 7400,
+    "inertia_kgm2": 0.3,
+    "friction_nm": 30,
+    "friction_nm_per_rads": 0.1,
+    "torque_curve": [
+      { "rpm": 0, "torque_nm": 105 },
+      { "rpm": 1000, "torque_nm": 165 },
+      { "rpm": 2500, "torque_nm": 250 },
+      { "rpm": 4500, "torque_nm": 300 },
+      { "rpm": 6000, "torque_nm": 285 },
+      { "rpm": 7400, "torque_nm": 235 }
+    ]
+  },
+  "clutch": { "max_torque_nm": 600, "bite_start_rpm": 1000, "bite_full_rpm": 2200 },
+  "transmission": {
+    "gear_ratios": [3.32, 2.05, 1.45, 1.12, 0.88],
+    "final_drive": 4.1,
+    "reverse_ratio": 3.4,
+    "shift_time_s": 0.18,
+    "auto_upshift_rpm": 6900,
+    "auto_downshift_rpm": 2700,
+    "auto_downshift_sliding_rpm": 1400,
+    "auto_hold_drift_angle_deg": 12
+  },
+  "differential": { "type": "clutchLSD", "accel_lock": 0.6, "decel_lock": 0.35, "preload_nm": 90 },
+  "brakes": { "max_torque_nm": 3600, "front_bias": 0.7, "handbrake_torque_nm": 2600 },
+  "steering": {
+    "max_angle_deg": 42,
+    "high_speed_angle_deg": 5,
+    "half_speed_mps": 9,
+    "rate_degps": 480,
+    "assist_strength": 0.6,
+    "assist_min_speed_mps": 5
+  },
+  "aero": { "drag": 0.42, "downforce": 0.25 }
+}

@@ -1,0 +1,15 @@
+{
+  "tight_corner_radius_m": 40,
+  "landmark_clearing_m": 11,
+  "gate_clearing_m": 6,
+  "sight_line_m": 7,
+  "post_spacing_m": 22,
+  "post_gap_m": 0.7,
+  "grass": { "per_m": 15, "nearest_m": 0.25, "farthest_m": 8, "size": [0.55, 1.35], "max_slope": 1 },
+  "kinds": {
+    "cedar": { "size": [9, 16], "road_gap_m": 6, "max_slope": 0.75, "trunk_radius": 0.024, "tall": true },
+    "broadleaf": { "size": [6, 11], "road_gap_m": 7, "max_slope": 0.6, "trunk_radius": 0.028, "tall": true },
+    "rock": { "size": [0.7, 2.6], "road_gap_m": 5, "max_slope": 1.2, "trunk_radius": 0.42, "tall": false },
+    "bush": { "size": [0.7, 1.7], "road_gap_m": 2.5, "max_slope": 1, "trunk_radius": 0, "tall": false }
+  }
+}
