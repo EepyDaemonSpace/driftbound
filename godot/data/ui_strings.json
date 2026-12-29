@@ -72,7 +72,7 @@
     "places_hint": "Places you have discovered.", "undiscovered": "Not discovered yet",
     "medals": "Medals", "landmarks": "Places found",
     "car": "Silvia S15 · rear-wheel drive · 5 gears", "car_about": "Light nose, quick steering and enough torque to hold second gear sideways.",
-    "tuning": "Tuning", "looks": "Colors", "ready": "Ready-made setups", "yours": "Your setups", "save_as": "Name this setup", "save": "Save", "load": "Use", "remove": "Delete", "full": "Delete one of your 20 setups first.",
+    "garage_tabs": { "setups": "Setups", "tuning": "Tuning", "colors": "Colors" }, "tuning_hint": "Changes work at once. To keep them, save them under a name in Setups.", "ready": "Ready-made setups", "yours": "Your setups", "save_as": "Name this setup", "save": "Save", "load": "Use", "remove": "Delete", "full": "Delete one of your 20 setups first.",
     "paint": "Paint", "rims": "Wheels", "locked": "Locked", "new": "New", "needs": { "medals": ["medal", "medals"], "golds": ["gold medal", "gold medals"], "found": ["place found", "places found"] }, "need": "Needs",
     "next_unlock": "Next unlock", "more": { "medals": ["1 more medal", "%d more medals"], "golds": ["1 more gold medal", "%d more gold medals"], "found": ["1 more place", "%d more places"] },
     "filters": { "": "All", "drift": "Drift", "chain": "Links", "hold": "Hold", "precision": "Clipping", "time": "Time" },

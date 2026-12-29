@@ -36,7 +36,9 @@ var _landmarks: Array
 ## Where Back leads in the end: the main menu, or the pause menu of a drive under way.
 var _home := "main"
 var _section := "graphics"
-var _looks := false
+## The open tab of the garage, by its name in `garage_tabs`, and the group of tuning shown.
+var _part := "setups"
+var _group := 0
 ## The kind of event listed, "" for all.
 var _kind := ""
 var _frame := MarginContainer.new()
@@ -148,7 +150,7 @@ func close() -> void:
 
 ## Whoever leaves the colors has seen what is new there.
 func _seen() -> void:
-	if screen == "garage" and _looks:
+	if screen == "garage" and _part == "colors":
 		_save.fresh.clear()
 
 
@@ -475,29 +477,31 @@ func _draw_controls() -> void:
 
 
 func _draw_garage() -> void:
-	_column.add_child(_hint(_t.car + "\n" + _t.car_about))
-	_tabs([_t.tuning, _t.looks + (" · " + _t.new if _save.fresh else "")], [false, true], _looks, func(tab: bool) -> void:
-		if not tab:
+	var names: Dictionary = _t.garage_tabs.duplicate()
+	if _save.fresh:
+		names.colors += " · " + _t.new
+	_tabs(names.values(), names.keys(), _part, func(to: String) -> void:
+		if to != "colors":
 			_seen()
-		_looks = tab)
-	if _looks:
-		_draw_colors()
-	else:
-		_draw_tuning()
+		_part = to)
+	call("_draw_" + _part)
 
 
-func _draw_tuning() -> void:
+func _put(setup: Dictionary) -> void:
+	_save.setup = setup.duplicate()
+	setup_changed.emit()
+	_redraw()
+
+
+func _draw_setups() -> void:
 	var data := Setup.data()
 	var list := _list()
-	var put := func(setup: Dictionary) -> void:
-		_save.setup = setup.duplicate()
-		setup_changed.emit()
-		_redraw()
+	list.add_child(_hint(_t.car + "\n" + _t.car_about))
 	var use := func(setup: Dictionary) -> void:
 		if setup == _save.setup or _kept():
-			put.call(setup)
+			_put(setup)
 		else:
-			_ask("unsaved", "", put.bind(setup))
+			_ask("unsaved", "", _put.bind(setup))
 	list.add_child(_heading(_t.ready))
 	for p: Dictionary in data.presets:
 		var setup := Setup.read(p.values)
@@ -517,16 +521,31 @@ func _draw_tuning() -> void:
 			_redraw()), "remove." + own.name))
 		list.add_child(line)
 	list.add_child(_name_box())
+
+
+## One group of settings at a time, so its rows need no scrolling.
+func _draw_tuning() -> void:
+	var data := Setup.data()
+	var groups := HBoxContainer.new()
+	groups.add_theme_constant_override("separation", 6)
 	for g: int in data.groups.size():
-		list.add_child(_heading(data.groups[g]))
-		for k: Dictionary in data.knobs:
-			if k.group == g:
-				var what := _range(k, _save.setup[k.id], func(v: float) -> void:
-					_save.setup[k.id] = v
-					setup_changed.emit())
-				list.add_child(_row(k.name, what))
-				_explain(what, k.name, k.hint, shown(k.default, k.get("unit", ""), k.step))
-	list.add_child(_button(_t.defaults, _ask.bind("defaults", _t.tuning, put.bind(Setup.read())), "defaults"))
+		var b := _choice(data.groups[g], g == _group, func() -> void:
+			_group = g
+			_redraw(), "group.%d" % g)
+		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size.y = 44.0
+		groups.add_child(b)
+	_column.add_child(groups)
+	var list := _list()
+	for k: Dictionary in data.knobs:
+		if k.group == _group:
+			var what := _range(k, _save.setup[k.id], func(v: float) -> void:
+				_save.setup[k.id] = v
+				setup_changed.emit())
+			list.add_child(_row(k.name, what))
+			_explain(what, k.name, k.hint, shown(k.default, k.get("unit", ""), k.step))
+	list.add_child(_hint(_t.tuning_hint))
+	list.add_child(_button(_t.defaults, _ask.bind("defaults", _t.garage_tabs.tuning, _put.bind(Setup.read())), "defaults"))
 
 
 ## Whether the present tuning can be had again: it is ready-made or saved.
@@ -567,7 +586,8 @@ func _draw_colors() -> void:
 	var done := _progress()
 	for part: Array in [["paint", Setup.data().paints, _t.paint, Color("e9ebe8")], ["rims", Setup.data().rims, _t.rims, Color("aeb3ba")]]:
 		list.add_child(_heading(part[2]))
-		var row := HFlowContainer.new()
+		var row := GridContainer.new()
+		row.columns = 3
 		for i: Dictionary in part[1]:
 			var open := Rewards.unlocked(i, done)
 			var b := _choice(i.name, _save.look[part[0]] == i.id, func() -> void:
@@ -578,7 +598,7 @@ func _draw_colors() -> void:
 			dot.fill(Look.CREAM)
 			dot.fill_rect(Rect2i(3, 3, 26, 26), Color(i.color) if i.color else part[3])
 			b.icon = ImageTexture.create_from_image(dot)
-			b.custom_minimum_size.x = 220.0
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
 			b.disabled = not open
 			if not open:
 				b.text += "\n%s %s" % [_t.need, ", ".join(i.needs.keys().map(func(k: String) -> String: return "%d %s" % [i.needs[k], _t.needs[k][int(i.needs[k] != 1)]]))]

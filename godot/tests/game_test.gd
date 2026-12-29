@@ -132,7 +132,7 @@ func test_the_down_key_walks_from_the_first_row_of_every_screen_to_back() -> voi
 			await get_tree().process_frame
 			walked.append(_focused())
 		assert_str(_focused()).override_failure_message("%s: %s" % [screen, walked]).is_equal("back")
-		var rows: int = { places = 2, challenges = _game.drive.challenges.size() + 1, garage = 25, settings = 9, controls = 20 }[screen]
+		var rows: int = { places = 2, challenges = _game.drive.challenges.size() + 1, garage = 6, settings = 9, controls = 20 }[screen]
 		assert_int(walked.size()).override_failure_message("%s: %s" % [screen, walked]).is_greater_equal(rows)
 	_game.menu._section = "graphics"
 
@@ -190,7 +190,7 @@ func test_the_pause_menu_restarts_the_event_under_way_and_shows_it() -> void:
 func test_nothing_is_lost_before_the_question_is_answered() -> void:
 	var menu := _game.menu
 	var save: Dictionary = menu._save
-	var kept := [save.setup, save.setups, save.settings.duplicate(), menu._looks, menu._section]
+	var kept := [save.setup, save.setups, save.settings.duplicate(), menu._part, menu._section]
 	var press := func(id: String) -> void:
 		for b: Button in menu.find_children("*", "Button", true, false):
 			if b.get_meta("id", "") == id and not b.is_queued_for_deletion():
@@ -203,7 +203,7 @@ func test_nothing_is_lost_before_the_question_is_answered() -> void:
 		assert_bool(menu._asked.is_empty()).override_failure_message("%s did not ask" % id).is_false()
 		assert_str(_focused()).is_equal("no")
 		assert_bool(menu._turn.is_valid()).is_false()
-	menu._looks = false
+	menu._part = "setups"
 	menu.open("garage")
 	var knob: String = Setup.data().knobs[0].id
 	var mine: Dictionary = Setup.read().duplicate()
@@ -218,9 +218,13 @@ func test_nothing_is_lost_before_the_question_is_answered() -> void:
 	press.call("no")
 	assert_dict(save.setup).is_equal(mine)
 	assert_str(_focused()).is_equal(preset)
+	menu._part = "tuning"
+	menu._redraw()
 	asks.call("defaults")
 	press.call("no")
 	assert_dict(save.setup).is_equal(mine)
+	menu._part = "setups"
+	menu._redraw()
 
 	# A name already in use
 	var box: LineEdit = menu.find_children("*", "LineEdit", true, false)[0]
@@ -260,7 +264,7 @@ func test_nothing_is_lost_before_the_question_is_answered() -> void:
 	save.setup = kept[0]
 	save.setups = kept[1]
 	save.settings.merge(kept[2], true)
-	menu._looks = kept[3]
+	menu._part = kept[3]
 	menu._section = kept[4]
 	_game._apply_setup()
 	_game._apply_settings()
@@ -285,6 +289,51 @@ func test_every_way_out_of_a_run_asks_first() -> void:
 		assert_bool(c.running).override_failure_message(str(way)).is_false()
 		await _drive()
 	_game.drive.chosen = null
+
+
+func test_tuning_shows_every_setting_one_group_at_a_time_without_scrolling() -> void:
+	var menu := _game.menu
+	menu._part = "tuning"
+	menu.open("garage")
+	var seen: Array = []
+	for g: int in Setup.data().groups.size():
+		for b: Button in menu._column.find_children("*", "Button", true, false):
+			if b.get_meta("id") == "group.%d" % g:
+				b.grab_focus()
+				b.pressed.emit()
+				break
+		assert_str(_focused()).is_equal("group.%d" % g)
+		await _steps(2)
+		assert_float(menu._column.get_child(1).get_combined_minimum_size().x).is_less_equal(Menu.WIDTH)
+		assert_float(menu._column.get_child(2).get_combined_minimum_size().x).is_less_equal(Menu.WIDTH)
+		assert_bool(menu._scroll.get_v_scroll_bar().visible).is_false()
+		seen.append_array(menu._scroll.find_children("*", "HSlider", true, false).map(func(s: HSlider) -> String: return s.get_meta("id")))
+	assert_array(seen).contains_exactly_in_any_order(Setup.data().knobs.map(func(k: Dictionary) -> String: return k.id))
+	menu._part = "setups"
+	menu._group = 0
+	menu.open("main")
+
+
+## The whole car stands beside the menu wherever the slow swing of the camera has come to.
+func test_the_car_on_show_is_never_covered_or_cut_off() -> void:
+	var menu := _game.menu
+	var camera := _game.camera
+	menu.open("garage")
+	await _steps(10)
+	var room := camera.get_viewport().get_visible_rect().size
+	var low := INF
+	var high := -INF
+	for part in 40:
+		camera._clock = part
+		camera._process(0.0)
+		for x: float in [-0.95, 0.95]:
+			for z: float in [-2.3, 2.3]:
+				var at := camera.unproject_position(_game.car.global_transform * Vector3(x, 0.0, z)).x
+				low = minf(low, at)
+				high = maxf(high, at)
+	assert_float(low).is_greater(menu._side() + Menu.WIDTH + 24.0 + 1080.0 * Look.LEAN * 0.3)
+	assert_float(high).is_less(room.x)
+	menu.open("main")
 
 
 func test_the_next_unlock_is_the_one_with_the_least_missing() -> void:
@@ -340,7 +389,7 @@ func test_q_and_e_or_the_shoulder_buttons_change_the_tab_and_the_bottom_line_nam
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 	await _steps(2)
-	assert_bool(menu._looks).is_false()
+	assert_str(menu._part).is_equal("setups")
 	assert_str(box.text).is_equal("e")
 	assert_array(caps.call()).contains(["Esc"])
 	menu.open("main")
@@ -350,7 +399,7 @@ func test_q_and_e_or_the_shoulder_buttons_change_the_tab_and_the_bottom_line_nam
 func test_every_menu_fits_the_smallest_screen_with_any_row_in_focus() -> void:
 	var menu := _game.menu
 	for screen: String in ["main", "pause", "places", "challenges", "garage", "settings"]:
-		for tab in { settings = 7, garage = 2, challenges = 6 }.get(screen, 1) as int:
+		for tab in { settings = 7, garage = 3, challenges = 6 }.get(screen, 1) as int:
 			menu.open(screen)
 			if tab:
 				menu._turn.call(1)
@@ -363,7 +412,7 @@ func test_every_menu_fits_the_smallest_screen_with_any_row_in_focus() -> void:
 				if menu._details.visible:
 					assert_float(menu._details.get_global_rect().position.x - menu._column.get_global_rect().end.x).is_greater(40.0)
 	menu._section = "graphics"
-	menu._looks = false
+	menu._part = "setups"
 	menu._kind = ""
 	menu.open("main")
 
@@ -486,15 +535,15 @@ func test_unlocks_are_announced_one_by_one_and_marked_new_until_the_colors_were_
 	var marked := func() -> Array:
 		return _game.menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.ends_with(_text.menu.new) and not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("id"))
 	_game.menu.open("garage")
-	assert_array(marked.call()).is_equal(["tab.true"])
-	_game.menu._looks = true
+	assert_array(marked.call()).is_equal(["tab.colors"])
+	_game.menu._part = "colors"
 	_game.menu._redraw()
-	assert_array(marked.call()).is_equal(["tab.true", "rims.bronze", "rims.gold"])
+	assert_array(marked.call()).is_equal(["tab.colors", "rims.bronze", "rims.gold"])
 	_game.menu.back()
 	assert_array(_game._data.fresh).is_empty()
 	_game.menu.open("garage")
 	assert_array(marked.call()).is_empty()
-	_game.menu._looks = false
+	_game.menu._part = "setups"
 	second.best = second.tiers.bronze
 	_game._tell_unlocks()
 	assert_array(_game._data.fresh).is_equal(["paint.orange"])

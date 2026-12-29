@@ -1,5 +1,5 @@
 {
-  "groups": ["Tires", "Springs and height", "Wheels and steering", "Differential", "Brakes and gears"],
+  "groups": ["Tires", "Springs", "Steering", "Differential", "Brakes, gears"],
   "knobs": [
     { "id": "front_grip", "group": 0, "name": "Front tire grip", "unit": "%", "min": 0.85, "max": 1.12, "step": 0.01, "default": 1, "hint": "More makes the nose bite and turn in harder.", "scale": { "tires.front_grip_scale": 1 } },
     { "id": "rear_grip", "group": 0, "name": "Rear tire grip", "unit": "%", "min": 0.8, "max": 1.12, "step": 0.01, "default": 1, "hint": "Less lets the tail slide sooner and longer.", "scale": { "tires.rear_grip_scale": 1 } },

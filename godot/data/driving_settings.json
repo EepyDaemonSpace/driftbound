@@ -7,7 +7,7 @@
     "hood": { "up_m": 0.66, "ahead_m": 0.55 }, "bumper": { "up_m": 0.12, "ahead_m": 2.25 },
     "cockpit": { "up_m": 0.52, "ahead_m": -0.28, "right_m": 0.36, "down_deg": 6 },
     "wall_gap": 0.92, "shake_m": 0.12, "shake_full_n": 60000, "shake_fade": 7,
-    "showcase": { "x": 0, "z": 63, "heading_deg": 0, "distance_m": 5.9, "height_m": 1.25, "swing_deg": 48, "period_s": 40, "aside_m": 1.75 }
+    "showcase": { "x": 0, "z": 63, "heading_deg": 0, "distance_m": 7.2, "height_m": 1.25, "swing_deg": 48, "period_s": 40, "aside_m": 2.45, "look_up_m": 0.4 }
   },
   "stance": { "front_camber_deg": -6.9, "rear_camber_deg": -0.6 },
   "headlights": { "energy": 9, "range_m": 48, "angle_deg": 36, "up_m": 0.2, "ahead_m": 2.05, "tilt_deg": 5, "bulbs": [[0.46, 0.513, -1.99], [0.62, 0.523, -1.9]], "bulb_m": 0.085 },

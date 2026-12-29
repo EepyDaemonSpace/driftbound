@@ -44,6 +44,7 @@ func snap() -> void:
 	_near = 1.0
 	_jolt = 0.0
 	fov = own.fov
+	keep_aspect = KEEP_HEIGHT
 
 
 ## Shakes the view after a knock of `force` newtons.
@@ -106,5 +107,9 @@ func _swing(at: Transform3D) -> void:
 	var around := atan2(at.basis.z.x, at.basis.z.z) + PI + deg_to_rad(s.swing_deg) * sin(_clock / s.period_s * TAU + 0.7)
 	var back := Vector3(sin(around), 0.0, cos(around))
 	var aside := Vector3(-back.z, 0.0, back.x)
-	look_at_from_position(at.origin + back * s.distance_m + Vector3.UP * (s.height_m - 0.46), at.origin + aside * s.aside_m + Vector3.UP * 0.1)
-	fov = SHOW_FOV
+	look_at_from_position(at.origin + back * s.distance_m + Vector3.UP * (s.height_m - 0.46), at.origin + aside * s.aside_m + Vector3.UP * s.look_up_m)
+	# A screen narrower than 16:9 keeps the width in view, or the menu would cover the car.
+	var room := get_viewport().get_visible_rect().size
+	var narrow := room.x * 9.0 < room.y * 16.0
+	keep_aspect = KEEP_WIDTH if narrow else KEEP_HEIGHT
+	fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(SHOW_FOV) / 2.0) * 16.0 / 9.0)) if narrow else SHOW_FOV
