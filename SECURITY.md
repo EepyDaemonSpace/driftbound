@@ -7,9 +7,9 @@ Only the newest version on `main` gets fixes.
 
 ## Reporting a problem
 
-Please don't put the details in a public issue. Open an
-[issue](https://github.com/EepyDaemonSpace/driftbound/issues/new) that says only
-that you found a security problem, and you'll be asked for the details privately.
+Please don't open a public issue. Use the
+[private report form](https://github.com/EepyDaemonSpace/driftbound/security/advisories/new)
+instead. You need a GitHub account.
 
 Useful reports include a save or settings file that makes the game run code or
 write outside its own folder, and passwords or keys left in this repository.
