@@ -16,8 +16,7 @@
 # vehicle_generic_detail2) and a commenter claimed the steering wheel, so the build script leaves all three out.
 # Nobody has checked where the other parts came from. The S15's design belongs to Nissan and no permission was asked:
 # the user chose it on 2026-12-28 for a hobby project that earns no money, without badges.
-# Normal and roughness maps are ours (tools/blender/surface_maps.py), except the author's wheel roughness map;
-# the wheel, lamp and disc normals are derived from the author's mesh and images.
+# Meshes and pictures are the author's; printed logos are painted over, and the steering wheel and plate are ours.
 - path: assets/source/downloaded/nissan_s15_drift_free.glb   # unchanged download
   origin: licensed
   source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
@@ -70,7 +69,12 @@
   tool: "src/rendering/buildingShapes.ts at 74fbed8"
   date: 2026-12-29
   ships: true
-- path: godot/assets/textures/**/*.png
+- path: godot/assets/textures/plants/*.png   # the stone quarter of plants.png is from src/rendering/ at 74fbed8
+  origin: code
+  tool: "Blender 5.3.1, tools/blender/plants.py"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/textures/**/*.png   # all others
   origin: code
   tool: "src/rendering/ at 74fbed8"
   date: 2026-12-29

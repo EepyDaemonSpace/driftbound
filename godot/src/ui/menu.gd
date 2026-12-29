@@ -349,7 +349,7 @@ func _name_box() -> Control:
 func _draw_colors() -> void:
 	var list := _list()
 	var done := _progress()
-	for part: Array in [["paint", Setup.data().paints, _t.paint, Color("1a3c99")], ["rims", Setup.data().rims, _t.rims, Color("aeb3ba")]]:
+	for part: Array in [["paint", Setup.data().paints, _t.paint, Color("e9ebe8")], ["rims", Setup.data().rims, _t.rims, Color("aeb3ba")]]:
 		list.add_child(_heading(part[2]))
 		var row := HFlowContainer.new()
 		for i: Dictionary in part[1]:

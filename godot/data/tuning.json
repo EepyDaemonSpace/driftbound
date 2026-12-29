@@ -31,8 +31,8 @@
     { "name": "Big angle", "about": "More steering lock and a tighter differential, for long, deep slides.", "values": { "steer_limit": 55, "steer_response": 1.25, "accel_lock": 0.9, "decel_lock": 0.5, "preload": 140, "front_camber": -4.5 } }
   ],
   "paints": [
-    { "id": "original", "name": "Original blue", "color": null },
-    { "id": "white", "name": "White", "color": "#e9ebe8" },
+    { "id": "original", "name": "Original white", "color": null },
+    { "id": "blue", "name": "Deep blue", "color": "#123a9c" },
     { "id": "graphite", "name": "Graphite", "color": "#33383d" },
     { "id": "red", "name": "Signal red", "color": "#a81616" },
     { "id": "green", "name": "Cedar green", "color": "#1d4a33", "needs": { "found": 3 } },

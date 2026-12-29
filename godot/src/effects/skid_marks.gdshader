@@ -1,6 +1,7 @@
 shader_type spatial;
-render_mode skip_vertex_transform, depth_draw_never, cull_disabled, shadows_disabled;
-// The instance's matrix holds the four corners of a piece of rubber; its custom data how dark each end is.
+render_mode unshaded, blend_mul, skip_vertex_transform, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+// Rubber on the road. It only ever darkens what is under it, so it is right in sun, shadow and haze alike.
+// The instance's matrix holds the four corners of a piece; its custom data how dark each end is.
 
 varying float dark;
 
@@ -10,12 +11,10 @@ void vertex() {
 	dark = UV.y < 0.5 ? INSTANCE_CUSTOM.x : INSTANCE_CUSTOM.y;
 	at += (CAMERA_POSITION_WORLD - at) * 0.002; // over the painted lines
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
-	NORMAL = VIEW_MATRIX[1].xyz;
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
-	ROUGHNESS = 0.75;
-	SPECULAR = 0.3;
-	ALPHA = dark * smoothstep(0.0, 0.12, UV.x) * smoothstep(1.0, 0.88, UV.x);
+	float edge = smoothstep(0.0, 0.18, UV.x) * smoothstep(1.0, 0.82, UV.x);
+	float ribs = 0.88 + 0.12 * cos(UV.x * 6.2832 * 4.0); // the tread's grooves leave less
+	ALBEDO = mix(vec3(1.0), COLOR.rgb, dark * edge * ribs);
 }

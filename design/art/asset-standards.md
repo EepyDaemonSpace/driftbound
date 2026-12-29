@@ -12,14 +12,13 @@ How a Blender asset gets into the game. It fills in what GDD sections 26 to 28 l
 
 - Parts: `VEH_<vehicleId>_Body`, `VEH_<vehicleId>_Wheel_FL`, `_FR`, `_RL`, `_RR`. Other assets: `ENV_`, `ROAD_`, `COL_`.
 - Files: `vehicle_<vehicleId>.blend` and `.glb`.
-- `godot/src/vehicle/car_model.gd` finds car materials by name: at least `paint`, `rim`, `glass`, `lens`, `lamp`,
-  `brake_light` and `plate`.
+- `godot/src/vehicle/car_model.gd` finds car materials by name: `paint`, `rim`, `glass`, `lamp` and `brake_light`.
 
 ## Budgets
 
 | Vehicle | Triangles, wheels included | File |
 |---|---|---|
-| The player's S15 | 321,087 | 18 MB |
+| The player's S15 | 472,331 | 22 MB |
 | Any other car | 40,000 close, 15,000 medium, 3,000 far | 3 MB |
 
 The player's car is the only one on screen and always close; it costs under 1 ms of graphics time on the RTX 3050 Ti.
@@ -30,7 +29,7 @@ The whole game at High, 1920 x 1080, on that card: 60 fps, under 3.5 GB of video
 ## Surfaces
 
 - Every material is physically based. Normal maps are tangent space, green up, stored as linear data.
-- Car maps come from `tools/blender/surface_maps.py`. Ground and building textures are in `godot/assets/textures/`.
+- Plant pictures come from `tools/blender/plants.py`. Ground and building textures are in `godot/assets/textures/`.
 - Shadows, view distances, bushes, grass and smoke per quality level are in `godot/data/graphics.json`.
 
 ## The map

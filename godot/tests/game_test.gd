@@ -163,13 +163,46 @@ func test_sliding_makes_smoke_and_marks_and_a_reset_clears_the_smoke() -> void:
 	assert_int(alive.call()).is_equal(0)
 
 
+func test_a_fast_slide_leaves_a_trail_without_gaps() -> void:
+	_game.drive.start_at({ x = -130.0, z = 175.0, heading_deg = 0.0 })
+	_game._go()
+	_game._effects.reset()
+	_game._effects._random.seed = 1
+	await _steps(30)
+	_game.car.linear_velocity = _game.car.forward * 22.0
+	_key("Space", true)
+	await _steps(40)
+	var alive := _game._effects.puffs.filter(func(p: TireEffects.Puff) -> bool: return p.age < p.life)
+	_key("Space", false)
+	assert_int(alive.size()).is_greater(20)
+	for p: TireEffects.Puff in alive:
+		if p.age < 0.15:
+			continue # still tiny and almost clear, at the tire
+		var nearest := INF
+		for o: TireEffects.Puff in alive:
+			if o != p:
+				nearest = minf(nearest, o.at.distance_to(p.at))
+		assert_float(nearest).is_less(p.size)
+
+
+func test_smoke_stays_out_of_the_cabin_but_not_away_from_the_wheels() -> void:
+	var shell := TireEffects.shell(_game._effects._cfg.smoke_free)
+	assert_int(shell.size()).is_equal(12) # what the shader reads
+	var inside := func(at: Vector3) -> bool:
+		return range(0, 12, 6).any(func(s: int) -> bool: return shell.slice(s, s + 6).all(func(p: Plane) -> bool: return not p.is_point_over(at)))
+	for at: Vector3 in [Vector3(0.35, 1.0, 0.2), Vector3(-0.35, 1.0, 0.8), Vector3(0.0, 0.6, -1.5)]: # driver, back seat, engine
+		assert_bool(inside.call(at)).is_true()
+	for at: Vector3 in [Vector3(0.8, 0.1, 1.3), Vector3(0.0, 1.1, -1.2), Vector3(0.0, 1.1, 1.6), Vector3(1.0, 0.6, 0.0), Vector3(0.0, 1.3, 0.2)]: # tire, over hood and trunk, beside, above
+		assert_bool(inside.call(at)).is_false()
+
+
 func test_places_are_discovered_and_colors_unlock() -> void:
 	await _drive()
 	assert_array(_game._data.found).contains(["garage"])
-	_game._data.look.paint = "white"
+	_game._data.look.paint = "blue"
 	_game._apply_looks()
 	var paint: StandardMaterial3D = _game._model._painted.paint
-	assert_str(paint.albedo_color.to_html(false)).is_equal("e9ebe8")
+	assert_str(paint.albedo_color.to_html(false)).is_equal("123a9c")
 	_game._data.look.paint = "original"
 	_game._apply_looks()
 

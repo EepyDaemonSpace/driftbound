@@ -3,8 +3,9 @@ extends Node3D
 ## Tire smoke, dust, spray and skid marks (GDD 10.3). Both have a fixed number of pieces and reuse the oldest.
 
 const DATA := "res://data/effects.json"
-## Puffs at full quality.
-const PUFFS := 130
+## Puffs at full quality, and how many of them a car sliding on the spot keeps in the air.
+const PUFFS := 200
+const STANDING := 130
 const MARK_HEIGHT := 0.012
 ## Smoke this near the camera fades out: it would hide the road, and covers the most pixels.
 const CLEAR_M := 2.5
@@ -32,7 +33,7 @@ class Puff:
 		if age >= life:
 			return 0.0
 		var t := age / life
-		return alpha * minf(1.0, t / 0.08) * pow(1.0 - t, 1.4)
+		return alpha * minf(1.0, t / 0.12) * pow(1.0 - t, 1.4)
 
 
 ## The end of the mark a wheel is drawing: both corners and how dark.
@@ -50,11 +51,15 @@ var _cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 var _car: Car
 var _random := RandomNumberGenerator.new()
 var _due := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _share := 1.0
 var _ends: Array[MarkEnd] = [null, null, null, null]
 var _next := 0
 var _turn := 0
 ## Fewer puffs are thicker, so every graphics level shows about as much smoke.
 var _density := 1.0
+var _shell: Array[Plane] = []
+## The smoke in the open and the smoke seen through the car's windows.
+var _looks: Array[ShaderMaterial] = []
 var _smoke := MultiMeshInstance3D.new()
 var _rubber := MultiMeshInstance3D.new()
 
@@ -62,8 +67,14 @@ var _rubber := MultiMeshInstance3D.new()
 func _init(car: Car) -> void:
 	process_physics_priority = 2 # after the car
 	_car = car
+	_shell = shell(_cfg.smoke_free)
 	var quad := QuadMesh.new()
 	quad.material = load("res://src/effects/smoke.tres")
+	quad.material.next_pass = quad.material.duplicate()
+	quad.material.next_pass.shader = load("res://src/effects/smoke_behind_glass.gdshader")
+	_looks.assign([quad.material, quad.material.next_pass])
+	for look in _looks:
+		look.render_priority = 1 # over the marks and the windows
 	_smoke.multimesh = _many(quad, PUFFS)
 	var piece := QuadMesh.new()
 	piece.material = ShaderMaterial.new()
@@ -79,12 +90,14 @@ func _init(car: Car) -> void:
 
 ## `share` of the full number of puffs, 0 to 1.
 func set_quality(share: float) -> void:
+	_share = share
 	puffs.clear()
 	for i in roundi(PUFFS * share):
 		puffs.append(Puff.new())
 	_next = 0
 	_density = pow(1.0 / share, 0.8)
-	(_smoke.multimesh.mesh as QuadMesh).material.set_shader_parameter("steps", 3 if share < 0.6 else 4)
+	for look in _looks:
+		look.set_shader_parameter("steps", 3 if share < 0.6 else 4)
 
 
 ## After the car was put somewhere else: no mark is drawn across the jump.
@@ -119,20 +132,25 @@ func _emit(w: Wheel, i: int, strength: float, dt: float) -> void:
 		return
 	var s: Dictionary = _cfg.surfaces[w.surface_name]
 	var amount: float = maxf(strength, s.rolling * minf(1.0, _car.speed / 20.0))
-	_due[i] += amount * s.per_s * dt * puffs.size() / 400.0
+	# Enough for the time, or for the way the wheel went, so a fast slide leaves a trail and not single balls.
+	var fast := minf(1.0, _car.speed / 20.0)
+	var size: float = s.size_m * (1.0 + fast * 0.3)
+	var way := _car.linear_velocity * dt
+	var add := maxf(amount * s.per_s * dt * STANDING * _share / 400.0, minf(1.0, amount * 3.0) * way.length() / (size * _cfg.trail_gap / _share))
+	_due[i] += add
 	while _due[i] >= 1.0:
 		_due[i] -= 1.0
 		var p := puffs[_next]
 		_next = (_next + 1) % puffs.size()
 		var thrown: float = -w.spin * _car.def.wheel_radius_m * 0.06
-		p.at = w.contact + w.left * _random.randf_range(-0.5, 0.5) * _cfg.marks.width_m + Vector3.UP * s.size_m * 0.35
+		p.at = w.contact - way * minf(1.0, _due[i] / add) + w.left * _random.randf_range(-0.5, 0.5) * _cfg.marks.width_m + Vector3.UP * size * 0.35
 		p.velocity = _car.linear_velocity * 0.3 + w.forward * thrown + Vector3(_random.randf_range(-0.45, 0.45), 0.0, _random.randf_range(-0.45, 0.45))
 		p.velocity.y = s.rise_mps * _random.randf_range(0.6, 1.4)
-		p.size = s.size_m * _random.randf_range(0.8, 1.2)
+		p.size = size * _random.randf_range(0.8, 1.2)
 		p.growth = s.growth_mps * _random.randf_range(0.8, 1.2)
 		p.age = 0.0
 		p.life = s.life_s * _random.randf_range(0.7, 1.3)
-		p.alpha = s.alpha * (0.4 + 0.6 * amount)
+		p.alpha = s.alpha * (0.4 + 0.6 * amount) * (1.0 - 0.55 * fast) # a trail's puffs overlap
 		p.color = Color8(int(s.color[0]), int(s.color[1]), int(s.color[2])).srgb_to_linear()
 		p.sunlit = 0.8
 
@@ -183,6 +201,13 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var eye := camera.global_position
+	var model := _car.get_global_transform_interpolated() * Transform3D(Basis.IDENTITY, Vector3(0.0, -_car.def.com_height_m, (_car.def.front_weight_fraction - 0.5) * _car.def.wheelbase_m))
+	var walls := PackedVector4Array()
+	for side in _shell:
+		var wall := model * side
+		walls.append(Vector4(wall.normal.x, wall.normal.y, wall.normal.z, wall.d))
+	for look in _looks:
+		look.set_shader_parameter("car", walls)
 	var seen: Array[Puff] = []
 	for p in puffs:
 		if p.age < p.life:
@@ -209,6 +234,23 @@ func _draw() -> void:
 		out[o + 15] = minf(1.0, p.opacity() * _density * clampf((p.away - p.size / 2.0 - 0.4) / CLEAR_M, 0.0, 1.0))
 	_smoke.multimesh.buffer = out
 	_smoke.multimesh.visible_instance_count = seen.size()
+
+
+## The planes around the parts of the car that smoke stays out of, six for each, facing out, from the ground midway
+## between the axles. A part's `low` and `high` edge are each [height, half width, front, back], m; the front is negative.
+static func shell(parts: Array) -> Array[Plane]:
+	var out: Array[Plane] = []
+	for part: Dictionary in parts:
+		var a: Array = part.low
+		var b: Array = part.high
+		var up: float = b[0] - a[0]
+		out.append(Plane(Vector3.UP, b[0]))
+		out.append(Plane(Vector3.DOWN, -a[0]))
+		for side: float in [-1.0, 1.0]:
+			out.append(Plane(Vector3(side * up, a[1] - b[1], 0.0).normalized(), Vector3(side * a[1], a[0], 0.0)))
+		out.append(Plane(Vector3(0.0, b[2] - a[2], -up).normalized(), Vector3(0.0, a[0], a[2])))
+		out.append(Plane(Vector3(0.0, a[3] - b[3], up).normalized(), Vector3(0.0, a[0], a[3])))
+	return out
 
 
 static func _many(mesh: Mesh, count: int) -> MultiMesh:

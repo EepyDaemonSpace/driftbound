@@ -6,6 +6,7 @@ uniform vec3 zenith : source_color = vec3(0.2, 0.36, 0.62);
 uniform vec3 horizon : source_color = vec3(0.86, 0.79, 0.72);
 uniform vec3 away_horizon : source_color = vec3(0.62, 0.7, 0.8);
 uniform vec3 cloud_shade : source_color = vec3(0.5, 0.52, 0.6);
+uniform vec3 ground : source_color = vec3(0.4, 0.39, 0.36);
 uniform float coverage = 0.5;
 uniform float energy = 1.0;
 
@@ -25,7 +26,9 @@ void sky() {
 		float lit = clamp(0.55 + (f - lee) * 5.0 + pow(toward, 6.0) * 0.5, 0.0, 1.0);
 		color = mix(color, mix(cloud_shade, LIGHT0_COLOR * 1.15, lit), cover * 0.85);
 	}
-	if (!AT_CUBEMAP_PASS) {
+	if (AT_CUBEMAP_PASS) { // what things reflect: below the horizon that is the land, not more sky
+		color = mix(color, ground, smoothstep(0.02, -0.12, d.y));
+	} else {
 		color += LIGHT0_COLOR * 30.0 * smoothstep(0.99985, 0.99992, dot(d, LIGHT0_DIRECTION));
 	}
 	COLOR = color * energy;

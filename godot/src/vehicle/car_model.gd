@@ -19,7 +19,7 @@ var lights := false:
 		_lamp.emission_energy_multiplier = 2.0 if on else 0.0
 ## Draws lines at each contact patch: load up, tire force along the ground.
 var show_forces := false
-## Tilt of the wheels against the model's own, radians; the top leans in when negative.
+## Tilt of the wheels on top of the car's usual stance, radians; the top leans in when negative.
 var camber_front := 0.0
 var camber_rear := 0.0
 
@@ -43,8 +43,6 @@ func _ready() -> void:
 	for corner: String in WHEELS:
 		_wheels.append(find_child("VEH_%s_Wheel_%s" % [def.id, corner], true, false))
 	var paint := _material("paint")
-	paint.metallic = 0.6
-	paint.roughness = 0.3
 	paint.clearcoat_enabled = true
 	paint.clearcoat = 1.0
 	paint.clearcoat_roughness = 0.04
@@ -52,6 +50,11 @@ func _ready() -> void:
 	_brake_light.emission_enabled = true
 	_brake_light.emission = BRAKE_GLOW
 	_brake_light.emission_energy_multiplier = 0.0
+	var glass := _material("glass") # marks its pixels, so smoke beyond it can be darkened (smoke_behind_glass.gdshader)
+	glass.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+	glass.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+	glass.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+	glass.stencil_reference = 1
 	_lamp = _material("lamp")
 	_lamp.emission_enabled = true
 	_lamp.emission = REAR_GLOW
@@ -88,7 +91,7 @@ func _physics_process(_dt: float) -> void:
 	for i in 4:
 		var w := _car.wheels[i]
 		var hang := w.mount.y - (_car.free_length_front if w.front else _car.free_length_rear) + w.compression
-		var lean := signf(w.arm_y) * (camber_front if w.front else camber_rear)
+		var lean := signf(w.arm_y) * (camber_front + deg_to_rad(_cfg.stance.front_camber_deg) if w.front else camber_rear + deg_to_rad(_cfg.stance.rear_camber_deg))
 		var turned := Basis(Vector3.UP, w.steer) * Basis(Vector3.BACK, lean) * Basis(Vector3.RIGHT, -w.spin_angle)
 		_wheels[i].transform = Transform3D(turned, Vector3(w.mount.x, hang, w.mount.z) - position)
 	_brake_light.emission_energy_multiplier = 3.0 if _car.transmission.brake > 0.05 else 0.0

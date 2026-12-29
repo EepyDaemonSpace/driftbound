@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs0k43michse8"
+uid="uid://bis1jcc0vowuo"
 path.s3tc="res://.godot/imported/vehicle_silvia_s15_drift_Image_20.png-6a138e5fe98ce6606670f165233bf948.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "5463cf25f48de537f311e066f5acb802"
+"md5": "2d48e7f8fdd75ad17c142926910a4018"
 }
 
 [deps]

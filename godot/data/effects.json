@@ -1,5 +1,10 @@
 {
   "slide": { "start_slip": 0.9, "full_slip": 2.4, "full_speed_mps": 7 },
+  "trail_gap": 0.6,
+  "smoke_free": [
+    { "low": [0.35, 0.88, -2.2, 2.2], "high": [0.78, 0.86, -2.1, 2.2] },
+    { "low": [0.78, 0.8, -1.08, 1.56], "high": [1.21, 0.6, -0.34, 0.76] }
+  ],
   "marks": { "segments": 3000, "spacing_m": 0.28, "width_m": 0.19, "min_strength": 0.08 },
   "surfaces": {
     "asphalt": { "color": [222, 223, 226], "per_s": 85, "rolling": 0, "life_s": 2.3, "size_m": 0.5, "growth_mps": 1.8, "alpha": 0.6, "rise_mps": 0.7, "mark": [12, 12, 14], "mark_alpha": 0.72 },
