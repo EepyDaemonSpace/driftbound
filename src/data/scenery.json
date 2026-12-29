@@ -5,6 +5,8 @@
   "sight_line_m": 7,
   "post_spacing_m": 22,
   "post_gap_m": 0.7,
+  "signs": { "gap_m": 2.6, "back_m": [30, 36, 24, 42, 18], "look_m": 20 },
+  "walls": { "gap_m": 3.6, "depth_m": 3.8, "step_m": 2, "least_rise_m": 0.9, "tallest_m": 2.6, "end_m": 0.5, "shortest_m": 8 },
   "grass": { "per_m": 15, "nearest_m": 0.25, "farthest_m": 8, "size": [0.55, 1.35], "max_slope": 1 },
   "kinds": {
     "cedar": { "size": [9, 16], "road_gap_m": 6, "max_slope": 0.75, "trunk_radius": 0.024, "tall": true },

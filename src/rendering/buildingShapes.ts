@@ -1,3 +1,4 @@
+import { SIGN_POST_M, WALL_SINK_M, type RoadSign, type WallSlice } from '../physics/Roadside';
 import { GATE_POST } from '../physics/SurfaceQuery';
 import { onSheet, type Finish } from './trimSheet';
 
@@ -352,6 +353,41 @@ export function lookout(): Building {
   for (let y = 0.5; y < 4.7; y += 0.35) b.beam([-0.4, y, -2.95], [0.4, y, -2.95], 0.07, dark);
   for (const x of [-0.4, 0.4]) b.beam([x, 0.3, -2.95], [x, 5, -2.95], 0.1, dark);
   gable(b, 2.7, 2.7, 7.8, 1.5, '#4b5a4a', wood);
+  return b;
+}
+
+/** Half the width of a route sign's board, and its lower and upper edge, m. */
+export const SIGN_BOARD = { half: 1.6, low: 1.7, high: 3.3 };
+/** The posts and backs of all route signs, where they stand in the world. */
+export function signFrames(signs: readonly RoadSign[]): Building {
+  const b = new Building(), steel = '#8b9299', { half, low, high } = SIGN_BOARD;
+  for (const s of signs) {
+    const c = Math.cos(s.heading), d = Math.sin(s.heading), at = (right: number, y: number, on: number): Point => [s.x + c * right - d * on, s.y + y, s.z - d * right - c * on]; // `on` is further along the road
+    for (const k of [-1, 1]) b.beam(at(k * SIGN_POST_M, -0.5, 0.06), at(k * SIGN_POST_M, high - 0.1, 0.06), 0.11, steel);
+    b.face('plain', [at(half, low, 0), at(half, high, 0), at(-half, high, 0), at(-half, low, 0)].reverse(), steel);
+  }
+  return b;
+}
+
+/** A concrete wall with a coping, and the earth filled in behind it, where it stands in the world. */
+export function retainingWall(slices: readonly WallSlice[]): Building {
+  const b = new Building(), stone = '#a5a198', coping = '#c2beb3', joint = '#55524b', earth = '#2a4f14', COPE = 0.4, LIP = 0.08, THICK = 0.2;
+  const at = (p: WallSlice, into: number, y: number): Point => { const d = Math.hypot(p.backX - p.x, p.backZ - p.z); return [p.x + (p.backX - p.x) / d * into, y, p.z + (p.backZ - p.z) / d * into]; };
+  const deep = (p: WallSlice): number => Math.hypot(p.backX - p.x, p.backZ - p.z);
+  for (let i = 1; i < slices.length; i++) {
+    const a = slices[i - 1], q = slices[i];
+    const strip = (color: string, i0: number, y0: (p: WallSlice) => number, i1: number, y1: (p: WallSlice) => number): void => b.face('plain', [at(q, i0, y0(q)), at(a, i0, y0(a)), at(a, i1, y1(a)), at(q, i1, y1(q))], color);
+    strip(stone, 0, p => p.foot, 0, p => p.top - THICK);
+    strip(coping, -LIP, p => p.top - THICK, -LIP, p => p.top);
+    strip(coping, 0, p => p.top - THICK, -LIP, p => p.top - THICK);
+    strip(coping, -LIP, p => p.top, COPE, p => p.top);
+    b.face('plain', [at(q, COPE, q.top - 0.04), at(a, COPE, a.top - 0.04), at(a, deep(a), a.top - WALL_SINK_M), at(q, deep(q), q.top - WALL_SINK_M)], earth); // sinks into the hill
+    if (i % 2 === 0) b.beam(at(a, 0, a.foot), at(a, 0, a.top - THICK), 0.05, joint);
+  }
+  for (const [p, last] of [[slices[0], false], [slices[slices.length - 1], true]] as const) {
+    const end = [at(p, 0, p.foot), at(p, 0, p.top), at(p, deep(p), p.top - WALL_SINK_M), at(p, deep(p), p.foot)];
+    b.face('plain', last ? end : end.reverse(), stone);
+  }
   return b;
 }
 

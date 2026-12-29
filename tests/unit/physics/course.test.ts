@@ -92,7 +92,7 @@ describe('sandbox', () => {
     // Off the grid lines: Rapier lets a ray that runs exactly down one slip through.
     for (let x = -850.01; x < 420; x += 17.3) for (let z = -500.013; z < 190; z += 13.7) {
       const h = t.at(x, z), hit = sim.physics.castGround({ x, y: 100, z }, down, 200)!;
-      if (sim.plants.some(p => Math.hypot(p.x - x, p.z - z) < p.solid + 0.1)) continue;
+      if (sim.plants.some(p => Math.hypot(p.x - x, p.z - z) < p.solid + 0.1) || surfaces.nearWall(x, z, 0.5)) continue;
       if (sandbox.blocks.some(b => Math.abs(x - b.x) <= b.width / 2 + 1 && Math.abs(z - b.z) <= b.depth / 2 + 1)) continue;
       high = Math.max(high, h);
       if (100 - hit.distance - h < 0.8 || 100 - hit.distance - h > 1) expect(100 - hit.distance, `${x}, ${z}`).toBeCloseTo(h, 2); // else a barrier's top

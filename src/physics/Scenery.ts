@@ -19,7 +19,7 @@ export function plantGroves(course: CourseDefinition, surfaces: SurfaceQuery): P
       if (x < b.min_x + 4 || x > b.max_x - 4 || z < b.min_z + 4 || z > b.max_z - 4) continue;
       if (Math.sqrt(1 - up * up) / up > k.max_slope || surfaces.roadGap(x, z) < k.road_gap_m) continue;
       if (course.pads.some(p => Math.abs(x - p.x) < p.width / 2 + k.road_gap_m && Math.abs(z - p.z) < p.depth / 2 + k.road_gap_m)) continue;
-      if ((course.blocks ?? []).some(o => Math.abs(x - o.x) < o.width / 2 + 4 && Math.abs(z - o.z) < o.depth / 2 + 4) || (k.tall && (course.buildings ?? []).some(o => near(o, Math.max(o.width, o.depth) / 2 + data.landmark_clearing_m))) || rails.some(r => near(r, 4)) || gates.some(g => near(g, data.gate_clearing_m))) continue;
+      if ((course.blocks ?? []).some(o => Math.abs(x - o.x) < o.width / 2 + 4 && Math.abs(z - o.z) < o.depth / 2 + 4) || (k.tall && (course.buildings ?? []).some(o => near(o, Math.max(o.width, o.depth) / 2 + data.landmark_clearing_m))) || rails.some(r => near(r, 4)) || gates.some(g => near(g, data.gate_clearing_m)) || surfaces.signs.some(g => near(g, data.gate_clearing_m)) || surfaces.nearWall(x, z, 0.5)) continue;
       if (k.tall && tight.some(c => near(c, c.radius))) continue; // the driver looks across the inside of a hairpin
       if (k.tall && hidesLandmark(course, x, z)) continue;
       const solid = k.trunk_radius * size;
@@ -55,7 +55,7 @@ export function roadsideGrass(course: CourseDefinition, surfaces: SurfaceQuery):
       const share = random(), turn = random() * 2 * Math.PI;
       if (paved[Math.floor((z - b.min_z) / cell) * wide + Math.floor((x - b.min_x) / cell)] !== 0 || course.pads.some(q => Math.abs(x - q.x) < q.width / 2 + 0.4 && Math.abs(z - q.z) < q.depth / 2 + 0.4)) continue;
       const [nx, ny, nz] = surfaces.normal(x, z);
-      if (Math.hypot(nx, nz) / ny > g.max_slope) continue;
+      if (Math.hypot(nx, nz) / ny > g.max_slope || surfaces.nearWall(x, z, 0)) continue;
       out.push(x, surfaces.height(x, z), z, turn, g.size[0] + (g.size[1] - g.size[0]) * share * share, -nx / ny, -nz / ny);
     }
   }
@@ -74,7 +74,7 @@ export function roadPosts(course: CourseDefinition, surfaces: SurfaceQuery): { x
       const nx = -(p[1] - a[1]) / len, nz = (p[0] - a[0]) / len, off = r.halfWidth + data.post_gap_m;
       for (const s of [-1, 1]) {
         const x = p[0] + nx * off * s, z = p[1] + nz * off * s;
-        if (surfaces.roadGap(x, z) < data.post_gap_m * 0.8 || course.pads.some(q => Math.abs(x - q.x) < q.width / 2 + 1 && Math.abs(z - q.z) < q.depth / 2 + 1) || rails.some(q => Math.hypot(q.x - x, q.z - z) < 3) || gates.some(q => Math.hypot(q.x - x, q.z - z) < 3)) continue;
+        if (surfaces.roadGap(x, z) < data.post_gap_m * 0.8 || course.pads.some(q => Math.abs(x - q.x) < q.width / 2 + 1 && Math.abs(z - q.z) < q.depth / 2 + 1) || rails.some(q => Math.hypot(q.x - x, q.z - z) < 3) || [...gates, ...surfaces.signs].some(q => Math.hypot(q.x - x, q.z - z) < 3)) continue;
         out.push({ x, y: surfaces.height(x, z), z, yaw: Math.atan2(nz, -nx) });
       }
     }

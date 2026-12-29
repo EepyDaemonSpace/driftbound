@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GATE_POST, type CourseDefinition, type SurfaceQuery } from './SurfaceQuery';
+import { SIGN_POST_M, WALL_SINK_M, type WallSlice } from './Roadside';
 import type { Plant } from './Scenery';
 import { yawQuat, type Quat, type Vec3 } from '../utils/math';
 
@@ -10,11 +11,12 @@ const WHEEL_RAY = groups(CAR, STATIC), VIEW_RAY = groups(CAR, WALL);
 
 export interface GroundHit { distance: number; normal: Vec3 }
 
-/** All trunks (six-sided posts) and rocks (low drums) as one shape: Rapier's step slows with every collider, even idle ones. */
-function posts(plants: Plant[]): RAPIER.ColliderDesc {
+interface Post { x: number; y: number; z: number; yaw: number; solid: number; tall: number }
+/** All trunks and sign posts (six-sided) and rocks (low drums) as one shape: Rapier's step slows with every collider, even idle ones. */
+function posts(all: Post[]): RAPIER.ColliderDesc {
   const sides = 6, points: number[] = [], indices: number[] = [];
-  for (const p of plants) {
-    const first = points.length / 3, top = p.y + (p.kind === 'rock' ? p.size * 0.45 : 5);
+  for (const p of all) {
+    const first = points.length / 3, top = p.y + p.tall;
     for (let i = 0; i < sides; i++) {
       const a = p.yaw + i / sides * 2 * Math.PI, x = p.x + Math.cos(a) * p.solid, z = p.z + Math.sin(a) * p.solid;
       points.push(x, p.y - 0.5, z, x, top, z);
@@ -26,7 +28,22 @@ function posts(plants: Plant[]): RAPIER.ColliderDesc {
   return RAPIER.ColliderDesc.trimesh(new Float32Array(points), new Uint32Array(indices));
 }
 
-/** Owns the one Rapier world (GDD 6.2): ground, barriers, cones and the car's chassis. */
+/** The posts of the route signs, as drawn by signFrames(). */
+const signPosts = (surfaces: SurfaceQuery): Post[] => surfaces.signs.flatMap(s => [-1, 1].map(k => ({ x: s.x + Math.cos(s.heading) * k * SIGN_POST_M, y: s.y, z: s.z - Math.sin(s.heading) * k * SIGN_POST_M, yaw: 0, solid: 0.09, tall: 3 })));
+
+/** Every retaining wall as one shape, its faces outward. */
+function wallShape(walls: WallSlice[][]): RAPIER.ColliderDesc {
+  const points: number[] = [], indices: number[] = [];
+  for (const w of walls) {
+    const first = points.length / 3, last = first + (w.length - 1) * 4;
+    for (const p of w) points.push(p.x, p.foot, p.z, p.x, p.top, p.z, p.backX, p.top - WALL_SINK_M, p.backZ, p.backX, p.foot, p.backZ);
+    for (let a = first; a < last; a += 4) for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; indices.push(a + 4 + k, a + k, a + n, a + 4 + k, a + n, a + 4 + n); }
+    indices.push(first, first + 3, first + 2, first, first + 2, first + 1, last, last + 1, last + 2, last, last + 2, last + 3);
+  }
+  return RAPIER.ColliderDesc.trimesh(new Float32Array(points), new Uint32Array(indices), RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES);
+}
+
+/** Owns the one Rapier world (GDD 6.2): ground, barriers, walls, cones and the car's chassis. */
 export class PhysicsWorld {
   readonly world: RAPIER.World;
   readonly cones: RAPIER.RigidBody[] = [];
@@ -60,8 +77,9 @@ export class PhysicsWorld {
       fixed(b.x, b.y + 0.45, b.z, 0.2, 0.45, b.length / 2, { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp });
     }
     for (const p of surfaces.gatePosts()) fixed(p.x, surfaces.height(p.x, p.z) + 2, p.z, GATE_POST.half, 3, GATE_POST.half, yawQuat(p.heading));
-    const solid = plants.filter(p => p.solid > 0);
+    const solid = [...plants.filter(p => p.solid > 0).map(p => ({ ...p, tall: p.kind === 'rock' ? p.size * 0.45 : 5 })), ...signPosts(surfaces)];
     if (solid.length > 0) this.world.createCollider(posts(solid).setFriction(0.3).setCollisionGroups(groups(STATIC, CAR | PROP)));
+    if (surfaces.walls.length > 0) this.world.createCollider(wallShape(surfaces.walls).setFriction(0.3).setCollisionGroups(groups(STATIC | WALL, CAR | PROP)));
     for (const b of course.blocks ?? []) {
       const { low, high } = surfaces.footing(b), y0 = b.bottom === undefined ? low - 0.5 : high + b.bottom, y1 = high + (b.bottom ?? 0) + b.height;
       fixed(b.x, (y0 + y1) / 2, b.z, b.width / 2, (y1 - y0) / 2, b.depth / 2, undefined, STATIC | WALL);

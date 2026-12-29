@@ -1,5 +1,6 @@
 import surfaceData from '../data/surface_types.json';
 import { DEG } from '../utils/math';
+import { retainingWalls, roadSigns, type RoadSign, type WallSlice } from './Roadside';
 import { Terrain, nearest } from './Terrain';
 
 /** One ground type (GDD 6.11). `slip_scale` widens the slip at peak grip on loose ground. */
@@ -37,6 +38,11 @@ export interface CourseDefinition {
   challenges?: { name: string; kind: string; road?: string; from?: number[]; to?: number[]; run_up_m: number; x?: number; z?: number; radius?: number; clips?: number[][]; tiers: { bronze: number; silver: number; gold: number; elite: number } }[];
   /** Places to discover; those with `start` can be started from once found (GDD 12.2). */
   landmarks?: { id: string; name: string; x: number; z: number; radius: number; start?: { x: number; z: number; heading_deg: number } }[];
+  /**
+   * Route signs: the road one stands on, the junction ahead, and whether its readers drive along the road's points (1) or back (-1).
+   * `to` pairs a landmark's id with the road to take there, with "-" before it to go back along that road's points.
+   */
+  signs?: { road: string; at: number[]; dir: number; to: string[][] }[];
   /** Painted circles: x, z, radius. */
   rings?: number[][];
   /** Places besides the spawn and the roads where the car may be put back. */
@@ -95,6 +101,9 @@ export class SurfaceQuery {
   readonly terrain: Terrain | null;
   /** Where each of the course's challenges runs, in the same order. */
   readonly routes: ZoneRoute[];
+  readonly signs: RoadSign[];
+  /** Retaining walls along steep banks. */
+  readonly walls: WallSlice[][];
 
   constructor(private readonly course: CourseDefinition) {
     const used = [course.base_surface, ...course.pads.map(p => p.surface), ...course.roads.map(r => r.surface)];
@@ -104,6 +113,8 @@ export class SurfaceQuery {
     }));
     this.terrain = course.terrain ? new Terrain(course, this.roads) : null;
     this.routes = (course.challenges ?? []).map(c => this.route(c));
+    this.signs = roadSigns(course, this);
+    this.walls = retainingWalls(course, this);
   }
 
   private route(d: NonNullable<CourseDefinition['challenges']>[number]): ZoneRoute {
@@ -174,6 +185,9 @@ export class SurfaceQuery {
 
   /** Meters from the nearest road's edge; negative on a road. */
   roadGap(x: number, z: number): number { return Math.min(Infinity, ...this.roads.map(r => nearest(r, x, z).away - r.halfWidth)); }
+
+  /** True within `gap` meters of a retaining wall. */
+  nearWall(x: number, z: number, gap: number): boolean { return this.walls.some(w => w.some(p => Math.hypot((p.x + p.backX) / 2 - x, (p.z + p.backZ) / 2 - z) < Math.hypot(p.backX - p.x, p.backZ - p.z) / 2 + gap)); }
 
   onAnyPad(x: number, z: number): boolean { return this.course.pads.some(p => inPad(p, x, z)); }
 
