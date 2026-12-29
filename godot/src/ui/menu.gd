@@ -36,6 +36,8 @@ var _landmarks: Array
 var _home := "main"
 var _section := "graphics"
 var _looks := false
+## The kind of event listed, "" for all.
+var _kind := ""
 var _frame := MarginContainer.new()
 var _back_panel := Control.new()
 var _column := VBoxContainer.new()
@@ -233,7 +235,7 @@ func _draw_foot() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size.x = 16.0
 		_foot.add_child(gap)
-	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _pad else PlayerInput.key_name("Enter")], Look.label(_t.choose, 26))
+	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _pad else PlayerInput.key_name("Enter")], Look.label(_t.start if screen == "challenges" else _t.choose, 26))
 	if _turn.is_valid():
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, 26))
 	if screen != "main":
@@ -278,9 +280,11 @@ func _draw_places() -> void:
 
 
 func _draw_challenges() -> void:
+	_tabs(_t.filters.values(), _t.filters.keys(), _kind, func(k: String) -> void: _kind = k)
 	var list := _list()
 	for c in _challenges:
-		list.add_child(_event(c))
+		if _kind in ["", c.kind]:
+			list.add_child(_event(c))
 	if _save.scores.before.combo > 0.0:
 		list.add_child(_hint("%s: %s %s" % [_all.zone.old, _all.best, Rewards.grouped(_save.scores.before.combo)]))
 
@@ -574,6 +578,8 @@ func _event(c: Challenge) -> Button:
 	for part: Control in [line] + line.find_children("*", "Control", true, false):
 		part.mouse_filter = MOUSE_FILTER_IGNORE
 	_explain(b, c.name, _t.kinds[c.kind], "", func(rows: Control) -> void:
+		rows.add_child(RouteMap.new(c.route))
+		rows.add_child(_facts(c))
 		for k in Challenge.TIERS:
 			var mark := HBoxContainer.new()
 			var won := Challenge.TIERS.find(c.medal) >= Challenge.TIERS.find(k)
@@ -586,6 +592,25 @@ func _event(c: Challenge) -> Button:
 		var best := Rewards.best_text(c, _all)
 		rows.add_child(_wrapped(best if best else _all.zone.none, 20)))
 	return b
+
+
+## What the road of an event is like, in two columns.
+func _facts(c: Challenge) -> Control:
+	var r := c.route
+	var known := { length = Rewards.grouped(r.length) + " m", corners = str(r.corners()), width = "%d m" % roundi(r.half_width * 2.0) }
+	if r.line.is_empty():
+		known = { across = known.width, lasts = "%d s" % roundi(c.window_s) }
+	known.surface = _t.surfaces[r.surface]
+	var table := GridContainer.new()
+	table.columns = 4
+	table.add_theme_constant_override("h_separation", 14)
+	for f: String in known:
+		var name_of := Look.label(_t.facts[f], 20, Look.QUIET)
+		var is_so := Look.label(known[f], 20, Look.CREAM, 700)
+		is_so.size_flags_horizontal = SIZE_EXPAND_FILL
+		table.add_child(name_of)
+		table.add_child(is_so)
+	return table
 
 
 static func _medal(tier: String, won: bool) -> Control:

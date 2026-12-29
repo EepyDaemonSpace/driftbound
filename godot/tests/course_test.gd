@@ -141,6 +141,17 @@ func test_challenges_have_rising_marks_their_own_names_and_reachable_points() ->
 	assert_int(names.size()).is_equal(_course.routes.size()) # records are kept by name
 
 
+func test_corners_are_counted_as_the_design_counts_them() -> void:
+	var want := { valley_loop = 12, forest_sweep = 6, touge = 4, ridge_run = 6, ridge_descent = 6, service_road = 1 }
+	for road in _course.roads:
+		if want.has(road.name):
+			var route := Route.new()
+			route.line = road.line
+			for i in range(1, road.line.size()):
+				route.at.append(route.at[-1] + Vector2(road.line[i].x - road.line[i - 1].x, road.line[i].z - road.line[i - 1].z).length())
+			assert_int(route.corners()).override_failure_message("%s: %d" % [road.name, route.corners()]).is_equal(want[road.name])
+
+
 func test_a_lost_car_goes_to_the_nearest_road_facing_the_way_it_went() -> void:
 	for facing: float in [PI / 2.0, -PI / 2.0]:
 		var to := _course.nearest_respawn(60.0, -20.0, facing)

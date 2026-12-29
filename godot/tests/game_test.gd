@@ -135,6 +135,19 @@ func test_the_down_key_walks_from_the_first_row_of_every_screen_to_back() -> voi
 		assert_int(walked.size()).override_failure_message("%s: %s" % [screen, walked]).is_greater_equal(rows)
 
 
+func test_the_filter_lists_one_kind_of_event_and_every_event_has_facts() -> void:
+	var menu := _game.menu
+	menu.open("challenges")
+	for kind: String in _text.menu.filters:
+		var rows: Array = menu._scroll.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.get_meta("id"))
+		assert_array(rows).is_equal(_game.drive.challenges.filter(func(c: Challenge) -> bool: return kind in ["", c.kind]).map(func(c: Challenge) -> String: return c.name))
+		assert_array(rows).is_not_empty()
+		assert_bool(menu._details.visible).is_true()
+		menu._turn.call(1)
+	assert_str(menu._kind).is_empty()
+	menu.open("main")
+
+
 func test_back_leads_to_the_row_the_player_came_from() -> void:
 	_game.menu.open("main")
 	assert_str(_focused()).is_equal("first")
@@ -190,10 +203,10 @@ func test_q_and_e_or_the_shoulder_buttons_change_the_tab_and_the_bottom_line_nam
 func test_every_menu_fits_the_smallest_screen_with_any_row_in_focus() -> void:
 	var menu := _game.menu
 	for screen: String in ["main", "pause", "places", "challenges", "garage", "settings", "controls", "credits"]:
-		for tab in { settings = 5, garage = 2 }.get(screen, 1) as int:
+		for tab in { settings = 5, garage = 2, challenges = 6 }.get(screen, 1) as int:
 			menu.open(screen)
 			if tab:
-				menu._turn.call(tab)
+				menu._turn.call(1)
 			for c: Control in menu.find_children("*", "Control", true, false).filter(func(n: Control) -> bool: return n.focus_mode == Control.FOCUS_ALL):
 				c.grab_focus()
 				await get_tree().process_frame
@@ -204,6 +217,7 @@ func test_every_menu_fits_the_smallest_screen_with_any_row_in_focus() -> void:
 					assert_float(menu._details.get_global_rect().position.x - menu._column.get_global_rect().end.x).is_greater(40.0)
 	menu._section = "graphics"
 	menu._looks = false
+	menu._kind = ""
 	menu.open("main")
 
 

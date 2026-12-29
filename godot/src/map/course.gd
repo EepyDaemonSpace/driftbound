@@ -186,6 +186,7 @@ func _route(d: Dictionary) -> Route:
 	var out := Route.new()
 	if d.has("x"):
 		out.half_width = d.radius
+		out.surface = surface_at(d.x, d.z)
 		out.start = Vector3(d.x, 0.0, d.z)
 		out.finish = out.start
 		out.run_up = out.start + Vector3(0.0, 0.0, d.radius / 2.0)
@@ -199,6 +200,7 @@ func _route(d: Dictionary) -> Route:
 	var from := road.nearest_point(d.from[0], d.from[1])
 	var to := road.nearest_point(d.to[0], d.to[1])
 	out.half_width = road.half_width
+	out.surface = road.surface
 	out.line.append(all[from])
 	var i := from
 	while i != to:

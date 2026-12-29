@@ -43,14 +43,14 @@
     "Start a slide: at speed, steer into a corner and tap {handbrake}.",
     "Hold the slide: steer the way the car is sliding and keep the throttle on. Hold it for two seconds.",
     "Straighten up without hitting anything to bank the points.",
-    "Press {zone} for the nearest challenge, or pick one from the menu ({pause})."
+    "Press {zone} for the nearest event, or pick one from the menu ({pause})."
   ],
   "help": [
     [["throttle", "brake"], "Throttle, brake and reverse"],
     [["steer_left", "steer_right"], "Steer"],
     [["handbrake"], "Handbrake"],
     [["reset"], "Back on the nearest road"],
-    [["zone"], "Start or restart a challenge"],
+    [["zone"], "Start or restart an event"],
     [["camera"], "Change view"],
     [["lights"], "Headlights"],
     [["pause"], "Menu and all keys"],
@@ -58,11 +58,11 @@
   ],
   "actions": {
     "throttle": "Throttle", "brake": "Brake and reverse", "steer_left": "Steer left", "steer_right": "Steer right", "handbrake": "Handbrake", "clutch": "Clutch",
-    "shift_up": "Shift up", "shift_down": "Shift down", "reset": "Back on the road", "garage": "Back to the garage", "zone": "Challenge or interact", "camera": "Change view", "lights": "Headlights", "pause": "Menu",
+    "shift_up": "Shift up", "shift_down": "Shift down", "reset": "Back on the road", "garage": "Back to the garage", "zone": "Event or interact", "camera": "Change view", "lights": "Headlights", "pause": "Menu",
     "transmission": "Automatic or manual", "assist": "Steering assist", "telemetry": "Telemetry", "forces": "Tire forces", "mute": "Mute", "volume_down": "Volume down", "volume_up": "Volume up", "help": "List of keys"
   },
   "menu": {
-    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "places": "Start somewhere else", "challenges": "Challenges", "garage": "Garage", "settings": "Settings", "controls": "Controls", "credits": "Credits", "quit": "Main menu", "exit": "Exit game", "back": "Back", "choose": "Choose", "next_tab": "Change tab",
+    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "places": "Start somewhere else", "challenges": "Events", "garage": "Garage", "settings": "Settings", "controls": "Controls", "credits": "Credits", "quit": "Main menu", "exit": "Exit game", "back": "Back", "choose": "Choose", "start": "Start", "next_tab": "Change tab",
     "paused": "Paused",
     "sections": { "graphics": "Graphics", "sound": "Sound", "driving": "Driving", "camera": "Camera", "display": "Display" },
     "on": "On", "off": "Off",
@@ -74,6 +74,9 @@
     "car": "Silvia S15 · rear-wheel drive · 5 gears", "car_about": "Light nose, quick steering and enough torque to hold second gear sideways.",
     "tuning": "Tuning", "looks": "Colors", "ready": "Ready-made setups", "yours": "Your setups", "save_as": "Name this setup", "save": "Save", "load": "Use", "remove": "Delete", "full": "Delete one of your 20 setups first.",
     "paint": "Paint", "rims": "Wheels", "locked": "Locked", "new": "New", "needs": { "medals": "medals", "golds": "gold medals", "found": "places found" }, "need": "Needs",
+    "filters": { "": "All", "drift": "Drift", "chain": "Links", "hold": "Hold", "precision": "Clipping", "time": "Time" },
+    "facts": { "length": "Length", "width": "Width", "corners": "Corners", "surface": "Surface", "across": "Across", "lasts": "Lasts" },
+    "surfaces": { "asphalt": "Asphalt", "wet_asphalt": "Wet asphalt", "gravel": "Gravel", "grass": "Grass" },
     "kinds": { "drift": "Drift score", "chain": "Linked drifts", "hold": "Longest slide", "precision": "Clip the orange rings while drifting", "time": "Time trial" }
   }
 }
