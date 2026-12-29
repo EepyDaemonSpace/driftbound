@@ -62,12 +62,12 @@ func say(action: String, pad := false) -> String:
 	if pad:
 		var b := button(action)
 		return "–" if b < 0 else PAD_NAMES.get(b, "Button %d" % b)
-	return " / ".join(keys(action).map(_key_name)) if keys(action) else "–"
+	return " / ".join(keys(action).map(key_name)) if keys(action) else "–"
 
 
 ## An action's first key, for tips; its button when it has no key.
 func short(action: String) -> String:
-	return _key_name(keys(action)[0]) if keys(action) else say(action, true)
+	return key_name(keys(action)[0]) if keys(action) else say(action, true)
 
 
 ## Puts key names in the {places} of a text.
@@ -207,7 +207,8 @@ func _pull(action: String) -> float:
 	return most
 
 
-static func _key_name(key: String) -> String:
+## A key by its name on the keyboard in use.
+static func key_name(key: String) -> String:
 	if KEY_NAMES.has(key):
 		return KEY_NAMES[key]
 	var here := DisplayServer.keyboard_get_label_from_physical(OS.find_keycode_from_string(key)) if DisplayServer.get_name() != "headless" else KEY_NONE

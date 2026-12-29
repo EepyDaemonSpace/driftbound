@@ -14,6 +14,10 @@
   "drift_angle": "Angle",
   "lost": "Combo lost",
   "saved": "Combo banked",
+  "edge": "Edge",
+  "knock": "Light knock",
+  "corner": "Corner",
+  "link": "Link",
   "automatic": "Auto",
   "manual": "Manual",
   "assist_on": "Steering assist on",
@@ -21,13 +25,14 @@
   "muted": "Sound off",
   "stuck": "Press {reset} to reset the car",
   "found": "Discovered",
+  "unlocked": "Unlocked",
   "open_garage": "Press {zone} to open the garage",
   "links": "linked drifts",
   "points": "points",
   "zone": {
     "start": "START", "finish": "FINISH",
     "score": "Score", "time": "Time", "held": "Longest", "linked": "Best chain", "hit": "Hit", "left_s": "s left",
-    "best": "Best", "next": "next", "record": "New best",
+    "best": "Best", "next": "Next", "record": "New best", "old": "Before new scoring",
     "hint": "Drive through the start gate, or press {zone}", "hint_hold": "Press {zone} to begin",
     "retry": "Press {zone} to try again",
     "bronze": "Bronze", "silver": "Silver", "gold": "Gold", "elite": "Elite", "none": "No medal",
@@ -57,7 +62,7 @@
     "transmission": "Automatic or manual", "assist": "Steering assist", "telemetry": "Telemetry", "forces": "Tire forces", "mute": "Mute", "volume_down": "Volume down", "volume_up": "Volume up", "help": "List of keys"
   },
   "menu": {
-    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "places": "Start somewhere else", "challenges": "Challenges", "garage": "Garage", "settings": "Settings", "controls": "Controls", "credits": "Credits", "quit": "Main menu", "exit": "Exit game", "back": "Back",
+    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "places": "Start somewhere else", "challenges": "Challenges", "garage": "Garage", "settings": "Settings", "controls": "Controls", "credits": "Credits", "quit": "Main menu", "exit": "Exit game", "back": "Back", "choose": "Choose", "next_tab": "Change tab",
     "paused": "Paused",
     "sections": { "graphics": "Graphics", "sound": "Sound", "driving": "Driving", "camera": "Camera", "display": "Display" },
     "on": "On", "off": "Off",
@@ -68,7 +73,7 @@
     "medals": "Medals", "landmarks": "Places found",
     "car": "Silvia S15 · rear-wheel drive · 5 gears", "car_about": "Light nose, quick steering and enough torque to hold second gear sideways.",
     "tuning": "Tuning", "looks": "Colors", "ready": "Ready-made setups", "yours": "Your setups", "save_as": "Name this setup", "save": "Save", "load": "Use", "remove": "Delete", "full": "Delete one of your 20 setups first.",
-    "paint": "Paint", "rims": "Wheels", "locked": "Locked", "needs": { "medals": "medals", "golds": "gold medals", "found": "places found" }, "need": "Needs",
+    "paint": "Paint", "rims": "Wheels", "locked": "Locked", "new": "New", "needs": { "medals": "medals", "golds": "gold medals", "found": "places found" }, "need": "Needs",
     "kinds": { "drift": "Drift score", "chain": "Linked drifts", "hold": "Longest slide", "precision": "Clip the orange rings while drifting", "time": "Time trial" }
   }
 }

@@ -1,6 +1,7 @@
 class_name Menu
 extends Control
-## Every menu (GDD 11.1, 11.3, 11.4), for mouse, keyboard and gamepad. It changes the player's save (settings, keys,
+## Every menu (GDD 11.1, 11.3, 11.4; version 2, 7.1), for mouse, keyboard and gamepad. All share one frame: title and
+## tabs over a list on the left, details of the focused row on the right, and what the buttons do at the bottom. It changes the player's save (settings, keys,
 ## setup and looks) and says so; what happens in the game is up to whoever listens.
 
 ## Drive off from a landmark, by id.
@@ -16,7 +17,11 @@ signal looks_changed
 ## Something was chosen (`press`) or the focus moved (`move`).
 signal sounded(kind: String)
 
-const WIDTH := 760.0
+const WIDTH := 720.0
+const DETAILS := 540.0
+const EDGE := 80.0
+## Dark enough for long texts over a bright sky.
+const BACK := Color(Look.INK, 0.92)
 
 ## The open screen: main, pause, places, challenges, garage, settings, controls or credits; empty while driving.
 var screen := ""
@@ -24,60 +29,115 @@ var screen := ""
 var _all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MapBuilder.TEXTS))
 var _t: Dictionary = _all.menu
 var _save: Dictionary
-var _input: PlayerInput
+var _keys: PlayerInput
 var _challenges: Array[Challenge]
 var _landmarks: Array
 ## Where Back leads in the end: the main menu, or the pause menu of a drive under way.
 var _home := "main"
 var _section := "graphics"
 var _looks := false
+var _frame := MarginContainer.new()
+var _back_panel := Control.new()
 var _column := VBoxContainer.new()
+var _tally := Look.label("", 26)
+var _details := PanelContainer.new()
+var _foot := HBoxContainer.new()
+## Goes that many tabs on; not valid on a screen without tabs.
+var _turn := Callable()
+## The row that led to the open screen, for the way back.
+var _came := ""
+## Whether a gamepad was used last, so its buttons are the ones to name.
+var _pad := false
 var _scroll: ScrollContainer
 var _drawing := false
 
 
 func _init(save: Dictionary, input: PlayerInput, challenges: Array[Challenge], landmarks: Array) -> void:
 	_save = save
-	_input = input
+	_keys = input
 	_challenges = challenges
 	_landmarks = landmarks
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	theme = Look.theme()
 	visible = false
 	set_anchors_preset(PRESET_FULL_RECT)
-	var shade := TextureRect.new()
-	var fade := GradientTexture2D.new()
-	fade.gradient = Gradient.new()
-	fade.gradient.offsets = PackedFloat32Array([0.0, 0.42, 0.66])
-	fade.gradient.colors = PackedColorArray([Color(0.047, 0.063, 0.078, 0.9), Color(0.047, 0.063, 0.078, 0.7), Color(0.047, 0.063, 0.078, 0.0)])
-	shade.texture = fade
-	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	add_child(shade)
-	_column.set_anchors_preset(PRESET_LEFT_WIDE)
-	_column.offset_left = 80.0
-	_column.offset_right = 80.0 + WIDTH
-	_column.offset_top = 60.0
-	_column.offset_bottom = -50.0
-	add_child(_column)
+	_back_panel.set_anchors_preset(PRESET_FULL_RECT)
+	_back_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_back_panel.draw.connect(_draw_back)
+	add_child(_back_panel)
+	_frame.set_anchors_preset(PRESET_FULL_RECT)
+	_frame.add_theme_constant_override("margin_top", 48)
+	_frame.add_theme_constant_override("margin_bottom", 36)
+	add_child(_frame)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 20)
+	_frame.add_child(rows)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = SIZE_EXPAND_FILL
+	rows.add_child(body)
+	_column.custom_minimum_size.x = WIDTH
+	body.add_child(_column)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+	side.add_theme_constant_override("separation", 24)
+	body.add_child(side)
+	var tally := PanelContainer.new()
+	tally.size_flags_horizontal = SIZE_SHRINK_END
+	tally.add_theme_stylebox_override("panel", Look.slant(BACK))
+	tally.add_child(_tally)
+	side.add_child(tally)
+	_details.custom_minimum_size.x = DETAILS
+	_details.add_theme_stylebox_override("panel", Look.panel(BACK, 4, 28.0))
+	side.add_child(_details)
+	_foot.add_theme_constant_override("separation", 12)
+	rows.add_child(_foot)
+	resized.connect(_fit)
+	_fit()
 
 
-## Opens a screen.
-func open(to: String) -> void:
+## On a very wide screen everything stays within the middle 16:9.
+func _fit() -> void:
+	for side: String in ["margin_left", "margin_right"]:
+		_frame.add_theme_constant_override(side, roundi(_side()))
+
+
+func _side() -> float:
+	return maxf(0.0, size.x / 2.0 - size.y * 8.0 / 9.0) + EDGE
+
+
+func _draw_back() -> void:
+	var foot := _side() + WIDTH + 24.0
+	var head := foot + size.y * Look.LEAN * 0.6
+	_back_panel.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(head, 0), Vector2(foot, size.y), Vector2(0, size.y)]), BACK)
+	_back_panel.draw_line(Vector2(head, 0), Vector2(foot, size.y), Look.AMBER, 5.0, true)
+
+
+## Opens a screen, on its first row or on the one named.
+func open(to: String, row := "") -> void:
+	_seen()
+	if screen == _home and not to in ["main", "pause"]:
+		_came = _focused()
 	if to in ["main", "pause"]:
 		_home = to
 	screen = to
 	visible = true
-	_input.cancel_catch()
+	_keys.cancel_catch()
 	if to in ["main", "garage"]:
 		show_asked.emit()
-	_redraw(true)
+	_redraw(true, row)
 
 
 func close() -> void:
+	_seen()
 	screen = ""
 	visible = false
-	_input.cancel_catch()
+	_keys.cancel_catch()
+
+
+## Whoever leaves the colors has seen what is new there.
+func _seen() -> void:
+	if screen == "garage" and _looks:
+		_save.fresh.clear()
 
 
 ## One step back; from the pause menu, on with the drive.
@@ -85,7 +145,7 @@ func back() -> void:
 	if screen == "pause":
 		resume_asked.emit()
 	elif screen != "main":
-		open(_home)
+		open(_home, _came)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -93,49 +153,106 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		sounded.emit("press")
 		back()
+	elif visible and _turn.is_valid() and event.is_pressed() and not event.is_echo():
+		var step := 0
+		if event is InputEventKey:
+			step = int(event.physical_keycode == KEY_E) - int(event.physical_keycode == KEY_Q)
+		elif event is InputEventJoypadButton:
+			step = int(event.button_index == JOY_BUTTON_RIGHT_SHOULDER) - int(event.button_index == JOY_BUTTON_LEFT_SHOULDER)
+		if step:
+			get_viewport().set_input_as_handled()
+			sounded.emit("press")
+			_turn.call(step)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var pad := _pad
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		pad = true
+	elif event is InputEventKey or event is InputEventMouse:
+		pad = false
+	if pad != _pad:
+		_pad = pad
+		_draw_foot()
+
+
+func _focused() -> String:
+	var held := get_viewport().gui_get_focus_owner()
+	return held.get_meta("id", "") if held else ""
 
 
 ## Draws the open screen again, and keeps the focus and the scroll where they were unless it is a new one.
-func _redraw(fresh := false) -> void:
-	var held := get_viewport().gui_get_focus_owner()
-	var id: String = held.get_meta("id", "") if held else ""
+func _redraw(fresh := false, row := "") -> void:
+	var id := row if fresh else _focused()
 	var top := _scroll.scroll_vertical if _scroll else 0
 	_drawing = true
 	_scroll = null
+	_turn = Callable()
+	_details.visible = false
 	for old in _column.get_children():
 		_column.remove_child(old)
 		old.queue_free()
-	var titles := { main = _t.title, pause = _t.paused }
-	_column.add_child(Look.label(titles.get(screen, _t.get(screen, "")), 84 if screen == "main" else 60, Look.CREAM, 700))
+	var p := _progress()
+	_tally.text = "%s %d/%d   ·   %s %d/%d" % [_t.medals, p.medals, _challenges.size(), _t.landmarks, p.found, _landmarks.size()]
+	var title := Look.label({ main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), 64, Look.CREAM, 700)
+	title.add_theme_font_override("font", Look.leaning())
+	_column.add_child(title)
 	call("_draw_" + screen)
-	if not screen in ["main", "pause"]:
-		_column.add_child(_button(_t.back, back, "back"))
-	var first: Control
-	var same: Control
-	for c: Control in _column.find_children("*", "Control", true, false):
-		if c.focus_mode == FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled):
-			first = first if first else c
-			if not fresh and id and c.get_meta("id", "") == id:
-				same = c
-	if same or first:
-		(same if same else first).grab_focus()
+	_draw_foot()
+	# A new screen starts in its list, not on its tabs.
+	var places: Array[Control] = [_column, _foot]
+	if _scroll:
+		places.push_front(_scroll)
+	var to: Control
+	for place in places:
+		for c: Control in place.find_children("*", "Control", true, false):
+			if c.focus_mode == FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled):
+				if to == null or (id and c.get_meta("id", "") == id):
+					to = c
+	if to:
+		to.grab_focus()
 	if _scroll and not fresh:
 		_scroll.set_deferred("scroll_vertical", top)
 	_drawing = false
+
+
+## Says what the buttons do, by their names on whatever was used last.
+func _draw_foot() -> void:
+	var held := _focused() == "back"
+	for old in _foot.get_children():
+		_foot.remove_child(old)
+		old.queue_free()
+	var part := func(caps: Array, what: Control) -> void:
+		for words: String in caps:
+			var cap := Look.cap(words)
+			cap.size_flags_vertical = SIZE_SHRINK_CENTER
+			_foot.add_child(cap)
+		_foot.add_child(what)
+		var gap := Control.new()
+		gap.custom_minimum_size.x = 16.0
+		_foot.add_child(gap)
+	part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_A] if _pad else PlayerInput.key_name("Enter")], Look.label(_t.choose, 26))
+	if _turn.is_valid():
+		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, 26))
+	if screen != "main":
+		var b := _button(_t.resume if screen == "pause" else _t.back, back, "back")
+		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _pad else "Esc"], b)
+		if held:
+			b.grab_focus()
 
 
 func _draw_main() -> void:
 	_column.add_child(_big(_t.drive, func() -> void: drive_asked.emit(_save.spawn)))
 	_links()
 	_column.add_child(_button(_t.exit, func() -> void: exit_asked.emit(), "exit"))
-	_tally()
 
 
 func _draw_pause() -> void:
 	_column.add_child(_big(_t.resume, func() -> void: resume_asked.emit()))
 	_links()
 	_column.add_child(_button(_t.quit, open.bind("main"), "quit"))
-	_tally()
 
 
 func _links() -> void:
@@ -148,11 +265,6 @@ func _progress() -> Dictionary:
 	for c in _challenges:
 		medals.append(c.medal)
 	return Rewards.progress(medals, _save.found.size())
-
-
-func _tally() -> void:
-	var p := _progress()
-	_column.add_child(Look.label("%s %d/%d   ·   %s %d/%d" % [_t.medals, p.medals, _challenges.size(), _t.landmarks, p.found, _landmarks.size()], 24, Look.QUIET))
 
 
 func _draw_places() -> void:
@@ -168,18 +280,9 @@ func _draw_places() -> void:
 func _draw_challenges() -> void:
 	var list := _list()
 	for c in _challenges:
-		var plain := { links = "", points = "" }
-		var marks := "   ".join(Challenge.TIERS.map(func(k: String) -> String: return "%s %s" % [_all.zone[k], Rewards.result_text(c.kind, c.tiers[k], plain).strip_edges()]))
-		var best: String = _all.zone.none
-		if c.best > 0.0:
-			best = "%s %s  ·  %s" % [_all.zone.best, Rewards.result_text(c.kind, c.best, _all), _all.zone[c.medal] if c.medal else _all.zone.none]
-		var card := _card([c.name, _t.kinds[c.kind], marks, best], func() -> void: challenge_asked.emit(c), c.name)
-		for state: String in ["normal", "hover"]:
-			var edge: StyleBoxFlat = theme.get_stylebox(state, "Button").duplicate()
-			edge.border_width_left = 8
-			edge.border_color = Look.TIERS[c.medal]
-			card.add_theme_stylebox_override(state, edge)
-		list.add_child(card)
+		list.add_child(_event(c))
+	if _save.scores.before.combo > 0.0:
+		list.add_child(_hint("%s: %s %s" % [_all.zone.old, _all.best, Rewards.grouped(_save.scores.before.combo)]))
 
 
 func _draw_credits() -> void:
@@ -189,12 +292,8 @@ func _draw_credits() -> void:
 
 
 func _draw_settings() -> void:
-	var tabs := HBoxContainer.new()
-	for s: String in _t.sections:
-		tabs.add_child(_choice(_t.sections[s], s == _section, func() -> void:
-			_section = s
-			_redraw(), "tab." + s))
-	_column.add_child(tabs)
+	var ids: Array = _t.sections.keys()
+	_tabs(ids.map(func(s: String) -> String: return _t.sections[s]), ids, _section, func(s: String) -> void: _section = s)
 	var list := _list()
 	for s: Dictionary in Settings.sections()[_section]:
 		_setting(list, s)
@@ -232,13 +331,18 @@ func _setting(list: Control, s: Dictionary) -> void:
 		what.custom_minimum_size.x = 110.0
 	else:
 		what = _range(s, now, put)
+	var usual: String
+	if s.has("options"):
+		usual = s.options.filter(func(o: Array) -> bool: return o[0] == s.default)[0][1]
+	elif s.default is bool:
+		usual = _t.on if s.default else _t.off
+	else:
+		usual = shown(s.default, s.get("unit", ""), s.step)
 	list.add_child(_row(s.name, what))
-	if s.has("hint"):
-		list.add_child(_hint(s.hint))
+	_explain(what, s.name, s.get("hint", ""), usual)
 
 
 func _draw_controls() -> void:
-	_column.add_child(_hint(_t.controls_hint))
 	var list := _list()
 	for s: Dictionary in Settings.sections().controls:
 		_setting(list, s)
@@ -249,37 +353,35 @@ func _draw_controls() -> void:
 	table.add_theme_constant_override("h_separation", 12)
 	table.add_theme_constant_override("v_separation", 8)
 	for head: String in ["", _t.keyboard, _t.gamepad]:
-		table.add_child(Look.label(head, 22, Look.QUIET))
-	for action: String in _input.actions():
-		var words := Look.label(_all.actions[action], 25)
+		table.add_child(Look.label(head, 20, Look.QUIET))
+	for action: String in _keys.actions():
+		var words := Look.label(_all.actions[action], 26)
 		words.size_flags_horizontal = SIZE_EXPAND_FILL
 		table.add_child(words)
 		for pad: bool in [false, true]:
-			var b := _button(_input.say(action, pad), Callable(), "%s.%s" % [action, pad])
+			var b := _button(_keys.say(action, pad), Callable(), "%s.%s" % [action, pad])
 			b.custom_minimum_size.x = 190.0
 			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.pressed.connect(func() -> void:
 				b.text = _t.waiting
-				_input.catch_for(action, func() -> void:
+				_keys.catch_for(action, func() -> void:
 					settings_changed.emit()
 					_redraw()))
 			table.add_child(b)
+			_explain(b, _all.actions[action], _t.controls_hint)
 	list.add_child(table)
 	list.add_child(_defaults("controls", func() -> void:
 		_save.keys.clear()
 		_save.pad.clear()
-		_input.rebind()))
+		_keys.rebind()))
 
 
 func _draw_garage() -> void:
-	_column.add_child(Look.label(_t.car, 30, Look.CREAM, 700))
-	_column.add_child(_hint(_t.car_about))
-	var tabs := HBoxContainer.new()
-	for tab: bool in [false, true]:
-		tabs.add_child(_choice(_t.looks if tab else _t.tuning, _looks == tab, func() -> void:
-			_looks = tab
-			_redraw(), "tab.%s" % tab))
-	_column.add_child(tabs)
+	_column.add_child(_hint(_t.car + "\n" + _t.car_about))
+	_tabs([_t.tuning, _t.looks + (" · " + _t.new if _save.fresh else "")], [false, true], _looks, func(tab: bool) -> void:
+		if not tab:
+			_seen()
+		_looks = tab)
 	if _looks:
 		_draw_colors()
 	else:
@@ -296,14 +398,15 @@ func _draw_tuning() -> void:
 	list.add_child(_heading(_t.ready))
 	for p: Dictionary in data.presets:
 		var setup := Setup.read(p.values)
-		var b := _card([p.name, p.about], use.bind(setup), "preset." + p.name)
-		b.toggle_mode = true
-		b.set_pressed_no_signal(setup == _save.setup)
+		var b := _choice(p.name, setup == _save.setup, use.bind(setup), "preset." + p.name)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		list.add_child(b)
+		_explain(b, p.name, p.about)
 	list.add_child(_heading(_t.yours))
 	for own: Dictionary in _save.setups:
 		var line := HBoxContainer.new()
 		var b := _choice(own.name, own.setup == _save.setup, use.bind(own.setup), "own." + own.name)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		line.add_child(b)
 		line.add_child(_button(_t.remove, func() -> void:
@@ -315,10 +418,11 @@ func _draw_tuning() -> void:
 		list.add_child(_heading(data.groups[g]))
 		for k: Dictionary in data.knobs:
 			if k.group == g:
-				list.add_child(_row(k.name, _range(k, _save.setup[k.id], func(v: float) -> void:
+				var what := _range(k, _save.setup[k.id], func(v: float) -> void:
 					_save.setup[k.id] = v
-					setup_changed.emit())))
-				list.add_child(_hint("%s %s: %s." % [k.hint, _t.standard, shown(k.default, k.get("unit", ""), k.step)]))
+					setup_changed.emit())
+				list.add_child(_row(k.name, what))
+				_explain(what, k.name, k.hint, shown(k.default, k.get("unit", ""), k.step))
 	list.add_child(_button(_t.defaults, use.bind(Setup.read()), "defaults"))
 
 
@@ -362,11 +466,14 @@ func _draw_colors() -> void:
 			dot.fill(Look.CREAM)
 			dot.fill_rect(Rect2i(3, 3, 26, 26), Color(i.color) if i.color else part[3])
 			b.icon = ImageTexture.create_from_image(dot)
-			b.custom_minimum_size.x = 235.0
+			b.custom_minimum_size.x = 220.0
 			b.disabled = not open
 			if not open:
 				b.text += "\n%s %s" % [_t.need, ", ".join(i.needs.keys().map(func(k: String) -> String: return "%d %s" % [i.needs[k], _t.needs[k]]))]
 				b.add_theme_font_size_override("font_size", 20)
+			elif "%s.%s" % [part[0], i.id] in _save.fresh:
+				b.text += " · " + _t.new
+				b.add_theme_color_override("font_color", Look.AMBER)
 			row.add_child(b)
 		list.add_child(row)
 
@@ -395,11 +502,11 @@ func _button(words: String, does: Callable, id: String) -> Button:
 func _big(words: String, does: Callable) -> Button:
 	var b := _button(words, does, "first")
 	b.add_theme_font_override("font", Look.font(700))
-	b.add_theme_font_size_override("font_size", 40)
+	b.add_theme_font_size_override("font_size", 32)
 	for state: Array in [["normal", 0.0], ["hover", 0.2]]:
-		b.add_theme_stylebox_override(state[0], Look.panel(Look.AMBER.lightened(state[1]), 4))
+		b.add_theme_stylebox_override(state[0], Look.slant(Look.AMBER.lightened(state[1])))
 	for color: String in ["font_color", "font_hover_color", "font_focus_color"]:
-		b.add_theme_color_override(color, Color("16181c"))
+		b.add_theme_color_override(color, Look.DARK)
 	return b
 
 
@@ -412,49 +519,94 @@ func _choice(words: String, on: bool, does: Callable, id: String) -> Button:
 	return b
 
 
-## A button with a name and smaller lines below it.
-func _card(lines: Array, does: Callable, id: String) -> Button:
-	var b := _button("", does, id)
-	var rows := VBoxContainer.new()
-	rows.mouse_filter = MOUSE_FILTER_IGNORE
-	rows.add_theme_constant_override("separation", 0)
-	for i in lines.size():
-		var l := Look.label(lines[i], 28 if i == 0 else 21, Look.CREAM if i == 0 else Look.QUIET, 700 if i == 0 else 400)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.mouse_filter = MOUSE_FILTER_IGNORE
-		rows.add_child(l)
-	b.add_child(rows)
-	rows.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	rows.offset_left = 20.0
-	rows.offset_right = -16.0
-	rows.offset_top = 8.0
-	var fit := func() -> void: b.custom_minimum_size.y = rows.get_combined_minimum_size().y + 18.0
-	rows.minimum_size_changed.connect(fit)
-	fit.call()
-	b.toggled.connect(func(_on: bool) -> void: pass)
-	b.add_theme_stylebox_override("pressed", _chosen_card())
-	b.add_theme_stylebox_override("hover_pressed", _chosen_card())
+## The tabs of a screen. `pick` takes the id of the new one.
+func _tabs(names: Array, ids: Array, now: Variant, pick: Callable) -> void:
+	var line := HBoxContainer.new()
+	var go := func(id: Variant) -> void:
+		pick.call(id)
+		_redraw(true)
+	for i in ids.size():
+		line.add_child(_choice(names[i], ids[i] == now, go.bind(ids[i]), "tab.%s" % ids[i]))
+	_column.add_child(line)
+	_turn = func(step: int) -> void: go.call(ids[posmod(ids.find(now) + step, ids.size())])
+
+
+## Shows this in the details while the control, or one inside it, has the focus. `more` may add to them.
+func _explain(what: Control, title: String, words: String, usual := "", more := Callable()) -> void:
+	var tell := func() -> void:
+		for old in _details.get_children():
+			_details.remove_child(old)
+			old.queue_free()
+		var rows := VBoxContainer.new()
+		rows.add_child(_wrapped(title, 32, Look.CREAM, 700))
+		if words:
+			rows.add_child(_wrapped(words, 26, Look.CREAM))
+		if usual:
+			rows.add_child(Look.label("%s: %s" % [_t.standard, usual], 20, Look.QUIET))
+		if more.is_valid():
+			more.call(rows)
+		_details.add_child(rows)
+		_details.visible = true
+	for c: Control in [what] + what.find_children("*", "Control", true, false):
+		if c.focus_mode == FOCUS_ALL:
+			c.focus_entered.connect(tell)
+
+
+## A challenge in the list: name, kind and the medal held. Its marks and records stand in the details.
+func _event(c: Challenge) -> Button:
+	var b := _button("", func() -> void: challenge_asked.emit(c), c.name)
+	b.custom_minimum_size.y = 74.0
+	var line := HBoxContainer.new()
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -2)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(Look.label(c.name, 26, Look.CREAM, 700))
+	words.add_child(Look.label(_t.kinds[c.kind], 20, Look.QUIET))
+	line.add_child(words)
+	if c.medal:
+		line.add_child(Look.label(_all.zone[c.medal], 20, Look.QUIET))
+		line.add_child(_medal(c.medal, true))
+	line.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	line.offset_left = 20.0
+	line.offset_right = -20.0
+	b.add_child(line)
+	for part: Control in [line] + line.find_children("*", "Control", true, false):
+		part.mouse_filter = MOUSE_FILTER_IGNORE
+	_explain(b, c.name, _t.kinds[c.kind], "", func(rows: Control) -> void:
+		for k in Challenge.TIERS:
+			var mark := HBoxContainer.new()
+			var won := Challenge.TIERS.find(c.medal) >= Challenge.TIERS.find(k)
+			mark.add_child(_medal(k, won))
+			var tier := Look.label(_all.zone[k], 26, Look.CREAM if won else Look.QUIET)
+			tier.size_flags_horizontal = SIZE_EXPAND_FILL
+			mark.add_child(tier)
+			mark.add_child(Look.label(Rewards.result_text(c.kind, c.tiers[k], { links = "", points = "" }).strip_edges(), 26, Look.CREAM, 700))
+			rows.add_child(mark)
+		var best := Rewards.best_text(c, _all)
+		rows.add_child(_wrapped(best if best else _all.zone.none, 20)))
 	return b
 
 
-static func _chosen_card() -> StyleBoxFlat:
-	var s := Look.panel(Color(Look.AMBER, 0.25), 4)
-	s.border_width_left = 8
-	s.border_color = Look.AMBER
-	return s
+static func _medal(tier: String, won: bool) -> Control:
+	var m := Control.new()
+	m.custom_minimum_size = Vector2(36, 36)
+	m.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.draw.connect(func() -> void: Look.medal(m, m.size / 2.0, 18.0, tier, won))
+	return m
 
 
 func _range(s: Dictionary, now: float, put: Callable) -> Control:
 	var line := HBoxContainer.new()
 	var slide := HSlider.new()
-	var says := Look.label("", 24)
+	var says := Look.label("", 26)
 	slide.min_value = s.min
 	slide.max_value = s.max
 	slide.step = s.step
 	slide.value = now
 	slide.size_flags_horizontal = SIZE_EXPAND_FILL
 	slide.size_flags_vertical = SIZE_SHRINK_CENTER
-	slide.custom_minimum_size = Vector2(240, 32)
+	slide.custom_minimum_size = Vector2(200, 32)
 	slide.set_meta("id", s.id)
 	says.custom_minimum_size.x = 105.0
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -482,13 +634,18 @@ func _row(words: String, what: Control) -> Control:
 
 
 func _heading(words: String) -> Label:
-	return Look.label(words, 30, Look.AMBER, 700)
+	return Look.label(words, 32, Look.AMBER, 700)
 
 
 func _hint(words: String, color := Look.QUIET) -> Label:
-	var l := Look.label(words, 21, color)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var l := _wrapped(words, 20, color)
 	l.custom_minimum_size.x = WIDTH - 40.0
+	return l
+
+
+static func _wrapped(words: String, letters: int, color := Look.QUIET, weight := 400) -> Label:
+	var l := Look.label(words, letters, color, weight)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
@@ -513,6 +670,7 @@ func _list() -> VBoxContainer:
 
 func _listen(c: Control) -> void:
 	c.focus_entered.connect(func() -> void:
+		_details.visible = false # whoever has some shows them next
 		if not _drawing:
 			sounded.emit("move"))
 	c.mouse_entered.connect(func() -> void:

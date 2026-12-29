@@ -3,13 +3,25 @@ extends RefCounted
 ## The one look of every screen: letters, colors and the shapes of buttons, sliders and panels.
 
 const INK := Color(0.055, 0.067, 0.086, 0.8)
+const DARK := Color("16181c")
 const CREAM := Color("f4f0e4")
 const QUIET := Color("b9bcc0")
 const AMBER := Color("ffc46b")
 const RED := Color("ff5a3c")
 const TIERS := { "": Color("9aa4af"), "bronze": Color("cd8a52"), "silver": Color("dfe5ea"), "gold": Color("ffc93d"), "elite": Color("6fe3ff") }
 
+## Each medal has its own shape, so that color is not the only sign: corners, size and how far below the middle it
+## sits, both as shares of the picture's half width.
+const SHAPES := { "bronze": Vector3(3, 0.98, 0.18), "silver": Vector3(4, 0.88, 0.0), "gold": Vector3(5, 0.88, 0.05), "elite": Vector3(6, 0.88, 0.0) }
+## How far slanted panels and numbers lean.
+const LEAN := 0.16
+
 static var _fonts: Dictionary[int, Font] = {}
+static var _leaning: Dictionary[int, Font] = {}
+static var _slants: Dictionary[Color, StyleBoxFlat] = {}
+static var _solid: StyleBoxFlat
+## Kept here, because drawing a picture does not keep it loaded.
+static var _medals: Dictionary[String, Texture2D] = {}
 
 
 ## The game's letters at a weight, 300 to 700. shortcut: Windows' own Bahnschrift, else the engine's font; ship a font
@@ -21,6 +33,67 @@ static func font(weight := 400) -> Font:
 		f.font_weight = weight
 		_fonts[weight] = f
 	return _fonts[weight]
+
+
+## The same letters leaning forward, for numbers and calls.
+static func leaning(weight := 700) -> Font:
+	if not _leaning.has(weight):
+		var f := FontVariation.new()
+		f.base_font = font(weight)
+		f.variation_transform = Transform2D(Vector2(1.0, LEAN), Vector2(0.0, 1.0), Vector2.ZERO)
+		_leaning[weight] = f
+	return _leaning[weight]
+
+
+## A leaning panel. It is shared, so do not change it.
+static func slant(color: Color) -> StyleBoxFlat:
+	if not _slants.has(color):
+		_slants[color] = _leaned(panel(color, 3))
+	return _slants[color]
+
+
+## The high contrast panel. It is shared, so do not change it.
+static func solid() -> StyleBoxFlat:
+	if _solid == null:
+		_solid = panel(Color.BLACK, 4)
+		_solid.set_border_width_all(2)
+		_solid.border_color = Color.WHITE
+	return _solid
+
+
+## Draws words with their foot at `at`; `side` 0 starts there, 0.5 centers, 1 ends there. The dark outline keeps them
+## readable on a bright sky.
+static func words(on: CanvasItem, text: String, at: Vector2, letters: int, color: Color, weight := 400, side := 0.0, lean := false, outline := true) -> void:
+	if text == "":
+		return
+	var f := leaning(weight) if lean else font(weight)
+	var from := at - Vector2(width(text, letters, weight, lean) * side, 0.0)
+	if outline:
+		on.draw_string_outline(f, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, 6, Color(DARK, 0.75 * color.a))
+	on.draw_string(f, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, color)
+
+
+static func width(text: String, letters: int, weight := 400, lean := false) -> float:
+	return (leaning(weight) if lean else font(weight)).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+
+
+## The largest size up to `letters` at which a text fits.
+static func fit(text: String, letters: int, room: float) -> int:
+	return mini(letters, floori(letters * room / maxf(1.0, width(text, letters, 700))))
+
+
+## Draws a medal: its picture, dark with a bright outline until it is won.
+static func medal(on: CanvasItem, at: Vector2, radius: float, tier: String, won: bool) -> void:
+	if not _medals.has(tier):
+		_medals[tier] = load("res://assets/ui/medal_%s.png" % tier)
+	on.draw_texture_rect(_medals[tier], Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color.WHITE if won else Color(0.3, 0.32, 0.36))
+	if won:
+		return
+	var shape: Vector3 = SHAPES[tier]
+	var corners := PackedVector2Array()
+	for k in int(shape.x) + 1:
+		corners.append(at + (Vector2(0.0, shape.z) + Vector2.UP.rotated(TAU * k / shape.x) * shape.y) * radius)
+	on.draw_polyline(corners, TIERS[tier], 2.0, true)
 
 
 static func panel(color := INK, radius := 6, margin := 16.0) -> StyleBoxFlat:
@@ -43,22 +116,41 @@ static func label(text: String, size: int, color := CREAM, weight := 400) -> Lab
 	return l
 
 
+## A key drawn as a key.
+static func cap(words: String) -> Label:
+	var l := label(words, 20, CREAM, 700)
+	var edge := panel(Color(1, 1, 1, 0.1), 5, 8.0)
+	edge.content_margin_top = 0.0
+	edge.content_margin_bottom = 0.0
+	edge.set_border_width_all(2)
+	edge.border_color = QUIET
+	l.add_theme_stylebox_override("normal", edge)
+	return l
+
+
+static func _leaned(b: StyleBoxFlat) -> StyleBoxFlat:
+	b.skew = Vector2(LEAN * 0.6, 0.0)
+	return b
+
+
 ## The theme of the menus.
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
 	t.default_font_size = 26
-	var focus := panel(Color(0, 0, 0, 0), 4)
+	# Where you are is outlined in cream; what is chosen is filled with amber.
+	var focus := panel(Color(1, 1, 1, 0.12), 4)
 	focus.set_border_width_all(3)
-	focus.border_color = AMBER
-	focus.set_expand_margin_all(3)
-	for kind: String in ["Button", "LineEdit", "HSlider"]:
+	focus.border_color = CREAM
+	focus.set_expand_margin_all(4)
+	for kind: String in ["LineEdit", "HSlider"]:
 		t.set_stylebox("focus", kind, focus)
-	t.set_stylebox("normal", "Button", panel(Color(1, 1, 1, 0.07), 4))
-	t.set_stylebox("hover", "Button", panel(Color(1, 1, 1, 0.17), 4))
-	t.set_stylebox("disabled", "Button", panel(Color(1, 1, 1, 0.03), 4))
-	t.set_stylebox("pressed", "Button", panel(AMBER, 4))
-	t.set_stylebox("hover_pressed", "Button", panel(AMBER.lightened(0.2), 4))
+	t.set_stylebox("focus", "Button", _leaned(focus.duplicate()))
+	t.set_stylebox("normal", "Button", _leaned(panel(Color(1, 1, 1, 0.07), 4)))
+	t.set_stylebox("hover", "Button", _leaned(panel(Color(1, 1, 1, 0.17), 4)))
+	t.set_stylebox("disabled", "Button", _leaned(panel(Color(1, 1, 1, 0.03), 4)))
+	t.set_stylebox("pressed", "Button", _leaned(panel(AMBER, 4)))
+	t.set_stylebox("hover_pressed", "Button", _leaned(panel(AMBER.lightened(0.2), 4)))
 	t.set_color("font_color", "Button", CREAM)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_focus_color", "Button", Color.WHITE)

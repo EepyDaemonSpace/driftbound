@@ -112,6 +112,101 @@ func test_the_arrow_keys_reach_every_choice_of_a_screen() -> void:
 	assert_dict(want).is_empty()
 
 
+func _focused() -> String:
+	return get_viewport().gui_get_focus_owner().get_meta("id", "")
+
+
+func test_the_down_key_walks_from_the_first_row_of_every_screen_to_back() -> void:
+	for screen: String in ["places", "challenges", "garage", "settings", "controls"]:
+		_game.menu.open("main")
+		_game.menu.open(screen)
+		await _steps(3)
+		var walked := [_focused()]
+		for i in 60:
+			if _focused() == "back":
+				break
+			_key("Down", true)
+			_key("Down", false)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			walked.append(_focused())
+		assert_str(_focused()).override_failure_message("%s: %s" % [screen, walked]).is_equal("back")
+		var rows: int = { places = 2, challenges = _game.drive.challenges.size() + 1, garage = 25, settings = 9, controls = 20 }[screen]
+		assert_int(walked.size()).override_failure_message("%s: %s" % [screen, walked]).is_greater_equal(rows)
+
+
+func test_back_leads_to_the_row_the_player_came_from() -> void:
+	_game.menu.open("main")
+	assert_str(_focused()).is_equal("first")
+	_game.menu.open("main", "settings")
+	_game.menu.open("settings")
+	await _steps(2)
+	await _tap("Escape")
+	assert_str(_focused()).is_equal("settings")
+
+
+func test_q_and_e_or_the_shoulder_buttons_change_the_tab_and_the_bottom_line_names_them() -> void:
+	var menu := _game.menu
+	var caps := func() -> Array:
+		return menu._foot.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	menu.open("settings")
+	menu._section = "graphics"
+	menu._redraw(true)
+	await _tap("E")
+	assert_str(menu._section).is_equal("sound")
+	assert_str(_focused()).is_equal("volume")
+	await _tap("Q")
+	await _tap("Q")
+	assert_str(menu._section).is_equal("display")
+	assert_array(caps.call()).contains(["Q", "E", "Esc"])
+	var shoulder := InputEventJoypadButton.new()
+	shoulder.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	shoulder.pressed = true
+	Input.parse_input_event(shoulder)
+	Input.flush_buffered_events()
+	await _steps(2)
+	assert_str(menu._section).is_equal("graphics")
+	assert_array(caps.call()).contains(["A", "LB", "RB", "B"]).not_contains(["Esc"])
+	# Typing a name must not change the tab.
+	menu.open("garage")
+	var box: LineEdit = menu.find_children("*", "LineEdit", true, false)[0]
+	box.grab_focus()
+	box.edit()
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_E
+	e.keycode = KEY_E
+	e.unicode = "e".unicode_at(0)
+	e.pressed = true
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await _steps(2)
+	assert_bool(menu._looks).is_false()
+	assert_str(box.text).is_equal("e")
+	assert_array(caps.call()).contains(["Esc"])
+	menu.open("main")
+
+
+## The frame is made of containers, so nothing can overlap as long as everything fits.
+func test_every_menu_fits_the_smallest_screen_with_any_row_in_focus() -> void:
+	var menu := _game.menu
+	for screen: String in ["main", "pause", "places", "challenges", "garage", "settings", "controls", "credits"]:
+		for tab in { settings = 5, garage = 2 }.get(screen, 1) as int:
+			menu.open(screen)
+			if tab:
+				menu._turn.call(tab)
+			for c: Control in menu.find_children("*", "Control", true, false).filter(func(n: Control) -> bool: return n.focus_mode == Control.FOCUS_ALL):
+				c.grab_focus()
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var need := menu._frame.get_combined_minimum_size()
+				assert_bool(need.x <= 1920.0 and need.y <= 1080.0).override_failure_message("%s %d, %s: %s" % [screen, tab, c.get_meta("id", ""), need]).is_true()
+				if menu._details.visible:
+					assert_float(menu._details.get_global_rect().position.x - menu._column.get_global_rect().end.x).is_greater(40.0)
+	menu._section = "graphics"
+	menu._looks = false
+	menu.open("main")
+
+
 func test_a_changed_setting_works_at_once_and_is_saved() -> void:
 	await _drive()
 	await _tap("M")
@@ -205,6 +300,144 @@ func test_places_are_discovered_and_colors_unlock() -> void:
 	assert_str(paint.albedo_color.to_html(false)).is_equal("123a9c")
 	_game._data.look.paint = "original"
 	_game._apply_looks()
+
+
+func test_unlocks_are_announced_one_by_one_and_marked_new_until_the_colors_were_seen() -> void:
+	await _drive()
+	var c := _game.drive.challenges[0]
+	var second := _game.drive.challenges[1]
+	var hud := _game.hud
+	hud._news.clear()
+	hud._found_until = 0.0
+	c.best = c.tiers.gold # opens bronze and gold wheels
+	_game._tell_unlocks()
+	_game._tell_unlocks() # nothing twice
+	assert_array(_game._data.fresh).is_equal(["rims.bronze", "rims.gold"])
+	var shown := []
+	for i in 500:
+		await _steps(1)
+		if hud._found.text and not hud._found.text in shown:
+			shown.append(hud._found.text)
+	assert_array(shown).is_equal(["Unlocked: Bronze (Wheels)", "Unlocked: Gold (Wheels)"])
+	assert_bool((hud._found.get_parent() as Control).visible).is_false()
+	_game._keep()
+	assert_array(Saves.new(FILE).data.fresh).is_equal(["rims.bronze", "rims.gold"])
+	var marked := func() -> Array:
+		return _game.menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.ends_with(_text.menu.new) and not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("id"))
+	_game.menu.open("garage")
+	assert_array(marked.call()).is_equal(["tab.true"])
+	_game.menu._looks = true
+	_game.menu._redraw()
+	assert_array(marked.call()).is_equal(["tab.true", "rims.bronze", "rims.gold"])
+	_game.menu.back()
+	assert_array(_game._data.fresh).is_empty()
+	_game.menu.open("garage")
+	assert_array(marked.call()).is_empty()
+	_game.menu._looks = false
+	second.best = second.tiers.bronze
+	_game._tell_unlocks()
+	assert_array(_game._data.fresh).is_equal(["paint.orange"])
+	_game._data.fresh.clear()
+	hud._news.clear()
+	c.best = 0.0
+	second.best = 0.0
+	_game._data.scores.zones.clear()
+	_game._tell_unlocks()
+
+
+func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
+	await _drive()
+	var hud := _game.hud
+	hud.set_process(false)
+	hud._help.visible = true
+	hud._card.visible = true
+	Hud._say(hud._found, "Unlocked: Workshop orange (Paint)")
+	for screen: Vector2 in [Vector2(1920, 1080), Vector2(2560, 1080), Vector2(1920, 1200)]: # a smaller 16:9 window has the first one's shape
+		for zoom: float in [0.75, 1.0, 1.5]:
+			for tip: String in _text.lessons:
+				Hud._say(hud._lesson, _game._input.fill(tip))
+				var room := screen / zoom
+				for i in 3: # words that wrap need a moment to find their height
+					hud._place(room)
+					await get_tree().process_frame
+				var boxes: Array[Control] = [hud._card, hud._meter, hud._dash, hud._help, hud._found.get_parent(), hud._lesson.get_parent()]
+				for i in boxes.size():
+					var box := Rect2(boxes[i].position, boxes[i].size)
+					assert_bool(Rect2(Vector2.ZERO, room).encloses(box)).override_failure_message("%s off %s: %s" % [i, room, box]).is_true()
+					for k in i:
+						assert_bool(box.intersects(Rect2(boxes[k].position, boxes[k].size))).override_failure_message("%d over %d at %s, %s" % [i, k, room, tip]).is_false()
+	hud.set_process(true)
+	hud.apply()
+
+
+func test_the_medal_track_follows_scores_up_and_times_down() -> void:
+	for c in _game.drive.challenges:
+		for k in 4:
+			var mark: float = c.tiers[Challenge.TIERS[k]]
+			assert_float(EventCard.along(c, mark)).override_failure_message(c.name).is_equal_approx((k + 1) / 4.0, 0.001)
+		assert_float(EventCard.along(c, 0.0)).is_equal(1.0 if c.low_wins else 0.0)
+		assert_float(EventCard.along(c, 1e6)).is_equal(0.0 if c.low_wins else 1.0)
+
+
+func test_a_time_trial_shows_the_medal_still_within_reach() -> void:
+	await _drive()
+	var trials := _game.drive.challenges.filter(func(c: Challenge) -> bool: return c.low_wins)
+	var c: Challenge = trials[0]
+	assert_float(EventCard.left(c, 0.0)).is_equal(1.0)
+	for k in 4:
+		assert_float(EventCard.left(c, c.tiers[Challenge.TIERS[k]])).is_equal_approx(k / 4.0, 0.001)
+	assert_float(EventCard.left(c, c.tiers.bronze + 1.0)).is_equal(0.0)
+	_game.drive.chosen = c
+	c.begin(_game.drive.scoring)
+	for want: Array in [[1.0, "elite"], [c.tiers.elite + 1.0, "gold"], [c.tiers.bronze + 1.0, ""]]:
+		c.time = want[0]
+		_game.hud._update_card()
+		assert_str(_game.hud._card.tier).is_equal(want[1])
+	c._end(Challenge.End.LEFT, _game.drive.scoring)
+	c.moved(true)
+	_game.drive.chosen = null
+
+
+func test_a_broken_run_shows_no_medal() -> void:
+	await _drive()
+	var c := _game.drive.challenges[0]
+	_game.drive.chosen = c
+	c.begin(_game.drive.scoring)
+	_game.drive.scoring.banked += c.tiers.gold
+	_game.hud._update_card()
+	assert_float(_game.hud._card.filled).is_equal_approx(0.75, 0.001)
+	c._end(Challenge.End.LEFT, _game.drive.scoring)
+	_game.hud._update_card()
+	assert_float(_game.hud._card.filled).is_equal(0.0)
+	c.moved(true)
+	_game.drive.chosen = null
+	_game.drive.scoring.reset()
+
+
+func test_the_combo_says_why_the_multiplier_changed() -> void:
+	await _drive()
+	var hud := _game.hud
+	var s := _game.drive.scoring
+	s.pending = 100.0
+	s.links = 1
+	hud._follow_combo(s)
+	s.links = 2
+	s.corner = true
+	s.multiplier = 1.5
+	hud._follow_combo(s)
+	assert_str(hud._meter._word).is_equal("Corner  +0.5")
+	s.links = 3
+	s.corner = false
+	s.multiplier = 1.6
+	hud._follow_combo(s)
+	assert_str(hud._meter._word).is_equal("Link  +0.1")
+	s.knocks += 1
+	s.multiplier = 1.1
+	hud._follow_combo(s)
+	assert_str(hud._meter._word).is_equal("Light knock  −0.5")
+	s.settle()
+	hud._follow_combo(s)
+	assert_str(hud._meter._end).starts_with("+")
 
 
 func test_every_action_and_tip_has_words() -> void:

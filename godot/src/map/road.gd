@@ -26,6 +26,13 @@ func pieces() -> int:
 	return line.size() if closed else line.size() - 1
 
 
+## Which way piece `i` runs, radians.
+func heading(i: int) -> float:
+	var a := line[i]
+	var b := line[i + 1 if i + 1 < line.size() else 0]
+	return atan2(a.x - b.x, a.z - b.z)
+
+
 ## The nearest point of the middle line: how far away (x), and how high the road is there (y).
 func nearest(x: float, z: float) -> Vector2:
 	var least := INF

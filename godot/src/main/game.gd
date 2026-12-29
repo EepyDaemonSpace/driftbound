@@ -31,6 +31,8 @@ var _ambience: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game
 var _landmarks: Array
 var _lessons_on := true
 var _heard: Challenge.Outcome
+## What was unlocked when last looked, see Rewards.earned.
+var _earned: Dictionary[String, Dictionary]
 var _look_again := 0.0
 var _save_again := 0.0
 
@@ -97,9 +99,14 @@ func _build() -> void:
 
 ## Puts back what the last visit left.
 func _restore() -> void:
+	_saves.retire(drive.challenges)
 	drive.scoring.best = _data.scores.combo
 	for c in drive.challenges:
 		c.best = _records(c).get(c.name, 0.0)
+		var old: Dictionary = _data.scores.before.zones.get(c.name, {})
+		c.old_best = old.get("score", 0.0)
+		c.old_medal = old.get("medal", "")
+	_earned = Rewards.earned(_progress())
 	drive.lessons = _data.lessons
 	_lessons_on = _data.settings.tutorial
 	drive.start_at(world.course.data.spawn)
@@ -220,11 +227,25 @@ func _apply_setup() -> void:
 	_model.camber_rear = deg_to_rad(_data.setup.rear_camber - usual.rear_camber)
 
 
-func _apply_looks() -> void:
+func _progress() -> Dictionary:
 	var medals: Array[String] = []
 	for c in drive.challenges:
 		medals.append(c.medal)
-	var done := Rewards.progress(medals, _data.found.size())
+	return Rewards.progress(medals, _data.found.size())
+
+
+## Announces what the last medal or place unlocked, and has the garage mark it.
+func _tell_unlocks() -> void:
+	var now := Rewards.earned(_progress())
+	for id in now:
+		if not id in _earned:
+			_data.fresh.append(id)
+			hud.announce("%s: %s (%s)" % [_text.unlocked, now[id].name, _text.menu[id.get_slice(".", 0)]], 3.0)
+	_earned = now
+
+
+func _apply_looks() -> void:
+	var done := _progress()
 	for part: Array in [["paint", "paint", "paints"], ["rim", "rims", "rims"]]:
 		var hex := ""
 		for i: Dictionary in Setup.data()[part[2]]:
@@ -289,11 +310,13 @@ func _physics_process(_dt: float) -> void:
 	for l: Dictionary in _landmarks:
 		if not l.id in _data.found and Vector2(l.x - car.global_position.x, l.z - car.global_position.z).length() < l.radius:
 			_data.found.append(l.id)
-			hud.show_found(l.name)
+			hud.announce("%s: %s" % [_text.found, l.name], 5.0)
 			_audio.tone("good")
+			_tell_unlocks()
 	var result := drive.chosen.result if drive.chosen else null
 	if result and result != _heard:
 		_audio.tone("good" if result.tier else "end")
+		_tell_unlocks()
 	_heard = result
 
 

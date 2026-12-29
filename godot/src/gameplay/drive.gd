@@ -19,6 +19,10 @@ var chosen: Challenge
 var lessons := 0
 
 var _sample := DriftSample.new()
+var _edge_m: float
+## The road the car is on, -1 for none, and which way that road ran there.
+var _road := -1
+var _road_heading := 0.0
 
 
 func _init(its_car: Car, its_course: Course) -> void:
@@ -29,6 +33,7 @@ func _init(its_car: Car, its_course: Course) -> void:
 	car.course = course
 	detector = DriftDetector.new(data.detection)
 	scoring = DriftScoring.new(data.scoring)
+	_edge_m = data.scoring.edge_m
 	for i in course.routes.size():
 		challenges.append(Challenge.new(course.data.challenges[i], course.routes[i], data.zone))
 
@@ -40,6 +45,8 @@ func _physics_process(dt: float) -> void:
 	_sample.angle = car.drift_angle
 	_sample.rear_slip = maxf(rl.slip if rl.grounded else 0.0, rr.slip if rr.grounded else 0.0)
 	_sample.impact = car.impact
+	_sample.edge = _near_edge(rl, rr)
+	_follow_road()
 	var factor: float = (rl.surface.score_factor + rr.surface.score_factor) / 2.0
 	var at := car.global_position
 	for c: Challenge in ([chosen] as Array[Challenge] if chosen and chosen.running else challenges):
@@ -50,6 +57,32 @@ func _physics_process(dt: float) -> void:
 			break
 	scoring.update(dt, detector.update(dt, _sample), _sample, factor)
 	lessons = next_lesson(lessons)
+
+
+## Adds up how the road under the car turns. Driving back takes it off again, so turning on the spot adds nothing.
+func _follow_road() -> void:
+	var piece := course.piece_at(car.global_position.x, car.global_position.z)
+	if piece.x >= 0:
+		var way := course.roads[piece.x].heading(piece.y)
+		if piece.x == _road:
+			_sample.bend += angle_difference(_road_heading, way)
+		_road_heading = way
+	_road = piece.x
+
+
+## True while both rear wheels are on a road and one runs close to its edge.
+func _near_edge(rl: Wheel, rr: Wheel) -> bool:
+	if not rl.grounded or not rr.grounded or course.on_any_pad(rl.contact.x, rl.contact.z) or course.on_any_pad(rr.contact.x, rr.contact.z):
+		return false
+	var gap := maxf(course.road_gap(rl.contact.x, rl.contact.z), course.road_gap(rr.contact.x, rr.contact.z))
+	return gap <= 0.0 and gap >= -_edge_m
+
+
+## Which rear wheel is nearer to the road's edge: -1 left, 1 right.
+func edge_side() -> float:
+	var l := car.wheels[2].contact
+	var r := car.wheels[3].contact
+	return -1.0 if course.road_gap(l.x, l.z) > course.road_gap(r.x, r.z) else 1.0
 
 
 ## The car's heading, radians.

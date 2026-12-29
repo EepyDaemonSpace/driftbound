@@ -1,7 +1,11 @@
 class_name DriftScoring
 extends RefCounted
-## Score and combo (GDD 7.4, 7.5): rate = base * speed * angle * smoothness * surface * zone, added up over time.
-## A combo stays open for a grace period, then banks. A spin or a hard hit loses it.
+## Score and combo (GDD 7.4, 7.5; version 2, 5.1 to 5.3): rate = base * speed * angle * smoothness * surface * zone *
+## edge, added up over time. A combo stays open for a grace period, then banks. A spin or a hard hit loses it, a light
+## knock lowers its multiplier.
+
+## Goes up when points stop being comparable; older bests are then put aside (Saves.retire).
+const RULES := 2
 
 enum Result { NONE, BANKED, LOST }
 
@@ -19,14 +23,26 @@ var last_result := Result.NONE
 var last_total := 0.0
 ## Drifts linked in the open combo, the first included.
 var links := 0
+## Whether a corner earned the last link.
+var corner := false
 ## Seconds the drift under way has lasted.
 var held := 0.0
 var drifting := false
+## True while the road's edge pays its bonus.
+var on_edge := false
+## Light knocks during combos, since the start.
+var knocks := 0
 
 var _c: Dictionary
 var _side := 0.0
 var _last_angle := 0.0
 var _linked := false
+## The road's turning at the last link that a corner earned, or where the combo began.
+var _bend := 0.0
+## What links without a corner have added to this combo.
+var _small := 0.0
+## Seconds until the next light knock counts.
+var _knock_wait := 0.0
 
 
 ## `config`: the `scoring` part of gameplay_drift.json.
@@ -55,22 +71,30 @@ func update(dt: float, state: DriftDetector.State, s: DriftSample, factor: float
 	_last_angle = s.angle
 	drifting = state == DriftDetector.State.DRIFT
 	held = held + dt if drifting else 0.0
+	on_edge = drifting and s.edge
+	_knock_wait = maxf(0.0, _knock_wait - dt)
 	if state == DriftDetector.State.SPIN or state == DriftDetector.State.IMPACT:
 		if pending > 0.0:
 			last_result = Result.LOST
 		_close()
 		return
+	if pending > 0.0 and s.impact > _c.knock_force_n and _knock_wait == 0.0:
+		_knock_wait = _c.knock_pause_s
+		knocks += 1
+		multiplier = maxf(1.0, multiplier - _c.knock_cost)
 	if drifting:
 		var side := signf(s.angle)
 		# A link is a change of side or a fresh drift inside the grace period.
 		if pending > 0.0 and (_linked or side != _side):
 			links += 1
-			multiplier = minf(_c.max_multiplier, multiplier + _c.link_bonus)
+			multiplier = minf(_c.max_multiplier, multiplier + _link(s.bend))
+		if pending == 0.0:
+			_bend = s.bend
 		links = maxi(links, 1)
 		_side = side
 		_linked = false
 		grace = _c.grace_s
-		pending += rate(s.speed, s.angle, angle_rate, factor) * dt
+		pending += rate(s.speed, s.angle, angle_rate, factor * (_c.edge_bonus if on_edge else 1.0)) * dt
 		return
 	if pending == 0.0:
 		return
@@ -91,6 +115,17 @@ func settle() -> void:
 	_close()
 
 
+## What a link adds: more after a corner, and little, up to a limit, for wiggling on a straight or in the open.
+func _link(bend: float) -> float:
+	corner = absf(rad_to_deg(bend - _bend)) >= _c.corner_turn_deg
+	if corner:
+		_bend = bend
+		return _c.corner_link
+	var more := minf(_c.other_link, _c.other_links_max - _small)
+	_small += more
+	return more
+
+
 func _close() -> void:
 	pending = 0.0
 	multiplier = 1.0
@@ -98,6 +133,7 @@ func _close() -> void:
 	_side = 0.0
 	links = 0
 	_linked = false
+	_small = 0.0
 
 
 static func _ramp(x: float, from: float, to: float) -> float:

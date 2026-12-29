@@ -85,6 +85,21 @@ func road_gap(x: float, z: float) -> float:
 	return least if least <= REACH else INF
 
 
+## The road (x) and its piece (y) under a point, the nearest middle line first; -1, -1 on a pad or off the road.
+func piece_at(x: float, z: float) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	if on_any_pad(x, z):
+		return best
+	var least := INF
+	var near: PackedInt32Array = _squares.get(Vector2i(floori(x / SQUARE), floori(z / SQUARE)), PackedInt32Array())
+	for i in range(0, near.size(), 2):
+		var away := _away_squared(roads[near[i]], near[i + 1], x, z)
+		if away < least and away <= roads[near[i]].half_width ** 2:
+			least = away
+			best = Vector2i(near[i], near[i + 1])
+	return best
+
+
 ## The nearest place to put the car back, as Vector3(x, heading, z): the middle of a road, or one of the course's own
 ## places. On a road it follows the direction nearest to `facing`.
 func nearest_respawn(x: float, z: float, facing: float) -> Vector3:

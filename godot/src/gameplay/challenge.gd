@@ -31,6 +31,9 @@ var time := 0.0
 var result: Outcome
 ## Best finished run, those of earlier visits included; 0 for none.
 var best := 0.0
+## Best run and medal from before the scoring changed; 0 and "" for none.
+var old_best := 0.0
+var old_medal := ""
 ## Which clipping points this run has hit.
 var clipped: Array[bool] = []
 ## True when a lower result is the better one.
@@ -42,9 +45,11 @@ var share: float:
 ## Seconds a hold run lasts.
 var window_s: float:
 	get: return _c.hold_window_s
-## The medal held, or "".
+## The medal held, or "". One won under older scoring still counts.
 var medal: String:
-	get: return tier_for(best) if best > 0.0 else ""
+	get:
+		var now := tier_for(best) if best > 0.0 else ""
+		return now if TIERS.find(now) > TIERS.find(old_medal) else old_medal
 
 var _c: Dictionary
 var _banked_before := 0.0
