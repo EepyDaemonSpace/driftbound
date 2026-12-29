@@ -1,0 +1,13 @@
+{
+  "keys": {
+    "throttle": ["W", "Up"], "brake": ["S", "Down"], "steer_left": ["A", "Left"], "steer_right": ["D", "Right"],
+    "handbrake": ["Space"], "clutch": ["Shift"], "shift_up": ["E"], "shift_down": ["Q"],
+    "reset": ["R"], "garage": ["Backspace"], "zone": ["F"], "camera": ["C"], "lights": ["L"], "pause": ["P"],
+    "transmission": ["M"], "assist": ["T"], "telemetry": ["G"], "forces": ["V"],
+    "mute": ["N"], "volume_down": ["Minus", "Kp Subtract"], "volume_up": ["Equal", "Kp Add"], "help": ["H"]
+  },
+  "pad": {
+    "handbrake": 0, "clutch": 1, "zone": 2, "reset": 3, "transmission": 4, "pause": 6, "camera": 7, "telemetry": 8,
+    "shift_down": 9, "shift_up": 10, "assist": 11, "lights": 14, "brake": 104, "throttle": 105
+  }
+}

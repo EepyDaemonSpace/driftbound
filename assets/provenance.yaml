@@ -1,0 +1,86 @@
+# Where each file in assets/ came from, one entry per file, added with it. The field names are the
+# same as a one-shot's provenance record, so a grown game's entries carry over.
+# It lies outside the Godot project, so it never enters a build.
+# - path: assets/hit.wav      # relative to the project root
+#   origin: ai                # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
+#   tool: "what made or fetched it: the generator, or the script for code"
+#   model: "the model ID, when a model made it or an AI wrote its code"
+#   source: {vendor: "who made or sold it", product: "its name", url: "where from"}   # a download
+#   licence: {id: CC0-1.0}    # a download: the SPDX id where one exists
+#   date: 2026-01-31
+#   ships: true               # false for a file only the build uses
+#   placeholder: true         # until it is replaced, with _ph before the extension; leave the line out otherwise
+# Downloaded by the user. CC BY 4.0 asks for a visible credit in anything released:
+#   "Nissan S15 Drift [FREE]" by autoNgraphic, https://sketchfab.com/autoNgraphic, CC BY 4.0, modified.
+# The author says they made it. Two parts have names that point at commercial games (nfsframe,
+# vehicle_generic_detail2) and a commenter claimed the steering wheel, so the build script leaves all three out.
+# Nobody has checked where the other parts came from. The S15's design belongs to Nissan and no permission was asked:
+# the user chose it on 2026-12-28 for a hobby project that earns no money, without badges.
+# Meshes and pictures are the author's; printed logos are painted over, and the steering wheel and plate are ours.
+- path: assets/source/downloaded/nissan_s15_drift_free.glb   # unchanged download
+  origin: licensed
+  source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: false
+- path: assets/source/blender/vehicles/vehicle_silvia_s15_drift.blend
+  origin: licensed
+  tool: "Blender 5.3.1, tools/blender/import_silvia_s15_drift.py"
+  source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-28
+  ships: false
+- path: godot/assets/vehicles/vehicle_silvia_s15_drift.glb   # the car in the game
+  origin: licensed
+  tool: "Blender 5.3.1, tools/blender/import_silvia_s15_drift.py"
+  source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-29
+  ships: true
+# CC BY 3.0 asks for a visible credit; the Credits screen shows it (godot/data/ui_strings.json).
+- path: assets/source/downloaded/tires_squal_loop.wav   # unchanged download
+  origin: licensed
+  source: {vendor: "audible-edge (Tom Haigh)", product: "Car tire squeal skid loop", url: "https://opengameart.org/content/car-tire-squeal-skid-loop"}
+  licence: {id: CC-BY-3.0}
+  date: 2026-12-28
+  ships: false
+- path: godot/assets/audio/tire_squeal_loop.wav   # one repeat, at 24 kHz
+  origin: licensed
+  tool: "tools/audio/make_tire_loop.py"
+  source: {vendor: "audible-edge (Tom Haigh)", product: "Car tire squeal skid loop", url: "https://opengameart.org/content/car-tire-squeal-skid-loop"}
+  licence: {id: CC-BY-3.0}
+  date: 2026-12-28
+  ships: true
+# Made by this project's own code in the browser version and saved once as files. That code (src/audio/synth.ts,
+# src/rendering/plantShapes.ts, plantPicture.ts, impostors.ts, buildingShapes.ts, trimSheet.ts, groundTextures.ts and
+# surfaceMaps.ts) is in git history up to commit 74fbed8.
+- path: godot/assets/audio/*.wav   # all but the tire squeal
+  origin: code
+  tool: "src/audio/synth.ts at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/plants/plants.glb
+  origin: code
+  tool: "src/rendering/plantShapes.ts at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/buildings/*.glb
+  origin: code
+  tool: "src/rendering/buildingShapes.ts at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/textures/plants/*.png   # the stone quarter of plants.png is from src/rendering/ at 74fbed8
+  origin: code
+  tool: "Blender 5.3.1, tools/blender/plants.py"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/textures/**/*.png   # all others
+  origin: code
+  tool: "src/rendering/ at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/world/*   # rebuilt by godot/tools/build_map.gd
+  origin: code
+  tool: "godot/tools/build_map.gd"
+  date: 2026-12-29
+  ships: true

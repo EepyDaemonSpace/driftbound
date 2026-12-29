@@ -1,0 +1,74 @@
+{
+  "plate": { "top": "DRIFT 330", "number": "15-86" },
+  "garage_sign": "DRIFTBOUND GARAGE",
+  "station_sign": "MILL ROAD SERVICE",
+  "loading": "Loading…",
+  "credits": [
+    "Car model: \"Nissan S15 Drift [FREE]\" by autoNgraphic, sketchfab.com/autoNgraphic, CC BY 4.0, modified",
+    "Tire squeal: \"Car tire squeal skid loop\" by audible-edge (Tom Haigh), opengameart.org, CC BY 3.0, modified"
+  ],
+  "speed_unit": "km/h",
+  "banked": "Score",
+  "best": "Best combo",
+  "combo": "Combo",
+  "drift_angle": "Angle",
+  "lost": "Combo lost",
+  "saved": "Combo banked",
+  "automatic": "Auto",
+  "manual": "Manual",
+  "assist_on": "Steering assist on",
+  "volume": "Volume",
+  "muted": "Sound off",
+  "stuck": "Press {reset} to reset the car",
+  "found": "Discovered",
+  "open_garage": "Press {zone} to open the garage",
+  "links": "linked drifts",
+  "points": "points",
+  "zone": {
+    "start": "START", "finish": "FINISH",
+    "score": "Score", "time": "Time", "held": "Longest", "linked": "Best chain", "hit": "Hit", "left_s": "s left",
+    "best": "Best", "next": "next", "record": "New best",
+    "hint": "Drive through the start gate, or press {zone}", "hint_hold": "Press {zone} to begin",
+    "retry": "Press {zone} to try again",
+    "bronze": "Bronze", "silver": "Silver", "gold": "Gold", "elite": "Elite", "none": "No medal",
+    "left": "You left the course", "stalled": "Run ended: no progress"
+  },
+  "lessons": [
+    "Hold {throttle} to pull away. Steer with {steer_left} and {steer_right}.",
+    "Start a slide: at speed, steer into a corner and tap {handbrake}.",
+    "Hold the slide: steer the way the car is sliding and keep the throttle on. Hold it for two seconds.",
+    "Straighten up without hitting anything to bank the points.",
+    "Press {zone} for the nearest challenge, or pick one from the menu ({pause})."
+  ],
+  "help": [
+    [["throttle", "brake"], "Throttle, brake and reverse"],
+    [["steer_left", "steer_right"], "Steer"],
+    [["handbrake"], "Handbrake"],
+    [["reset"], "Back on the nearest road"],
+    [["zone"], "Start or restart a challenge"],
+    [["camera"], "Change view"],
+    [["lights"], "Headlights"],
+    [["pause"], "Menu and all keys"],
+    [["help"], "Show or hide this list"]
+  ],
+  "actions": {
+    "throttle": "Throttle", "brake": "Brake and reverse", "steer_left": "Steer left", "steer_right": "Steer right", "handbrake": "Handbrake", "clutch": "Clutch",
+    "shift_up": "Shift up", "shift_down": "Shift down", "reset": "Back on the road", "garage": "Back to the garage", "zone": "Challenge or interact", "camera": "Change view", "lights": "Headlights", "pause": "Menu",
+    "transmission": "Automatic or manual", "assist": "Steering assist", "telemetry": "Telemetry", "forces": "Tire forces", "mute": "Mute", "volume_down": "Volume down", "volume_up": "Volume up", "help": "List of keys"
+  },
+  "menu": {
+    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "places": "Start somewhere else", "challenges": "Challenges", "garage": "Garage", "settings": "Settings", "controls": "Controls", "credits": "Credits", "quit": "Main menu", "exit": "Exit game", "back": "Back",
+    "paused": "Paused",
+    "sections": { "graphics": "Graphics", "sound": "Sound", "driving": "Driving", "camera": "Camera", "display": "Display" },
+    "on": "On", "off": "Off",
+    "defaults": "Reset to defaults",
+    "keyboard": "Keyboard", "gamepad": "Gamepad", "waiting": "Press…", "standard": "Standard", "controls_hint": "Choose a key or button, then press the new one. Esc cancels, and always opens the menu.",
+    "no_pad": "No gamepad found. Press a button on it to wake it up.",
+    "places_hint": "Places you have discovered.", "undiscovered": "Not discovered yet",
+    "medals": "Medals", "landmarks": "Places found",
+    "car": "Silvia S15 · rear-wheel drive · 5 gears", "car_about": "Light nose, quick steering and enough torque to hold second gear sideways.",
+    "tuning": "Tuning", "looks": "Colors", "ready": "Ready-made setups", "yours": "Your setups", "save_as": "Name this setup", "save": "Save", "load": "Use", "remove": "Delete", "full": "Delete one of your 20 setups first.",
+    "paint": "Paint", "rims": "Wheels", "locked": "Locked", "needs": { "medals": "medals", "golds": "gold medals", "found": "places found" }, "need": "Needs",
+    "kinds": { "drift": "Drift score", "chain": "Linked drifts", "hold": "Longest slide", "precision": "Clip the orange rings while drifting", "time": "Time trial" }
+  }
+}

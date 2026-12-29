@@ -1,0 +1,5 @@
+{
+  "low": { "render_scale": 0.75, "msaa": 0, "fxaa": true, "shadow_m": 60, "shadow_map": 2048, "shadow_splits": 2, "bounce_light": false, "corner_shade": false, "haze_beams": false, "reflections": false, "bloom": false, "smoke": 0.4, "near_m": 25, "cards_m": 90, "bushes": false, "grass_m": 35 },
+  "medium": { "render_scale": 1.0, "msaa": 1, "fxaa": false, "shadow_m": 120, "shadow_map": 4096, "shadow_splits": 4, "bounce_light": false, "corner_shade": true, "haze_beams": false, "reflections": false, "bloom": true, "smoke": 0.7, "near_m": 45, "cards_m": 150, "bushes": true, "grass_m": 70 },
+  "high": { "render_scale": 1.0, "msaa": 1, "fxaa": false, "shadow_m": 240, "shadow_map": 4096, "shadow_splits": 4, "bounce_light": true, "corner_shade": true, "haze_beams": true, "reflections": true, "bloom": true, "smoke": 1.0, "near_m": 90, "cards_m": 260, "bushes": true, "grass_m": 120 }
+}

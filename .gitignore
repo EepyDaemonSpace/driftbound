@@ -67,6 +67,8 @@ dist/
 !**/.godot/global_script_class_cache.cfg
 *.translation
 export_presets.cfg
+# The game's own preset holds no keys; the build needs it.
+!/godot/export_presets.cfg
 # Uncomment if using Godot:
 # *.import
 
@@ -173,3 +175,12 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# === Left over from the removed browser version ===
+dist-single/
+
+# The map builder's code, not build output
+!godot/src/map/build/
+
+# Blender backups
+*.blend[1-9]
