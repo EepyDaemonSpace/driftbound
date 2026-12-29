@@ -32,6 +32,8 @@ var _trunks := PackedVector2Array()
 var _ambience: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameAudio.DATA)).ambience
 var _landmarks: Array
 var _lessons_on := true
+## Seconds until the card of the last result opens.
+var _result_in := 0.0
 var _heard: Challenge.Outcome
 ## What was unlocked when last looked, see Rewards.earned.
 var _earned: Dictionary[String, Dictionary]
@@ -338,7 +340,7 @@ func _in_bay() -> bool:
 	return Vector2(car.global_position.x - _bay.x, car.global_position.z - _bay.z).length() < BAY_M and car.speed < 3.0
 
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if drive == null or get_tree().paused:
 		return
 	if camera.showcase:
@@ -356,7 +358,14 @@ func _physics_process(_dt: float) -> void:
 	if result and result != _heard:
 		_audio.tone("good" if result.tier else "end")
 		_tell_unlocks()
+		_result_in = _cfg.result_card.after_s
 	_heard = result
+	# Only a finished run opens its card: a run also begins by just driving through a gate, and then leaving the road.
+	if result and result.how == Challenge.End.FINISHED and _result_in > 0.0:
+		_result_in -= dt
+		if _result_in <= 0.0:
+			_open("result")
+			menu.go_deaf(_cfg.result_card.deaf_s)
 
 
 func _process(dt: float) -> void:

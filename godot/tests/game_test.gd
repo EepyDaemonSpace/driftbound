@@ -187,6 +187,92 @@ func test_the_pause_menu_restarts_the_event_under_way_and_shows_it() -> void:
 	_game.drive.chosen = null
 
 
+## A run of an event that just ended.
+func _finish(c: Challenge, how: Challenge.End, score: float, parts := {}) -> void:
+	_game.drive.start_challenge(c)
+	c.running = false
+	c.result = Challenge.Outcome.new()
+	c.result.how = how
+	c.result.score = score
+	c.result.tier = c.tier_for(score)
+	c.result.parts = parts
+	await _steps(2)
+
+
+func test_a_finished_event_opens_its_card_and_leads_on() -> void:
+	await _drive()
+	var found: Array = _game._data.found.duplicate()
+	var menu := _game.menu
+	var wait: Dictionary = _game._cfg.result_card
+	var c: Challenge = _game.drive.challenges[0]
+	var parts := { angle = 500.4, speed = 300.4, edge = 100.4, links = 250.4, knocks = 51.6, lost = 700.0 }
+	await _finish(c, Challenge.End.FINISHED, 1100.0, parts)
+	assert_str(menu.screen).is_empty() # the car first rolls on for a moment
+	await _steps(ceili(wait.after_s * 60.0) + 2)
+	assert_str(menu.screen).is_equal("result")
+	assert_bool(get_tree().paused).is_true()
+	assert_str(_focused()).is_equal("first")
+	# The handbrake is the same key as choosing.
+	await _tap("Space")
+	assert_str(menu.screen).is_equal("result")
+	await get_tree().create_timer(wait.deaf_s).timeout
+	var words := menu._details.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_array(words).contains(["Angle", "502", "300", "100", "250", "−52", "1,100"]) # rounded so that they add up
+	assert_array(words).contains([_text.menu.dropped % "700"])
+	# Esc drives on and does not bring the card back.
+	await _tap("Escape")
+	assert_str(menu.screen).is_empty()
+	assert_bool(get_tree().paused).is_false()
+	await _steps(ceili(wait.after_s * 60.0) + 5)
+	assert_str(menu.screen).is_empty()
+	# Next event, and again.
+	_game._open("result")
+	await _steps(2)
+	await _tap("Down")
+	assert_str(_focused()).is_equal("next")
+	await _tap("Enter")
+	assert_object(_game.drive.chosen).is_same(_game.drive.challenges[1])
+	await _finish(_game.drive.challenges[-1], Challenge.End.FINISHED, 80.0)
+	_game._open("result")
+	await _steps(2)
+	await _tap("Down")
+	await _tap("Enter")
+	assert_object(_game.drive.chosen).is_same(c)
+	await _finish(c, Challenge.End.FINISHED, 1100.0, parts)
+	_game._open("result")
+	await _steps(2)
+	await _tap("Enter")
+	assert_str(menu.screen).is_empty()
+	assert_object(_game.drive.chosen).is_same(c)
+	assert_object(c.result).is_null()
+	_game.drive.chosen = null
+	# The next event lies elsewhere: forget the places passed there.
+	await _drive()
+	_game._data.found = found
+	_game._data.fresh.clear()
+	_game._earned = Rewards.earned(_game._progress())
+	_game.hud._news.clear()
+
+
+func test_the_card_stays_away_after_a_broken_run_and_waits_for_the_pause_menu() -> void:
+	await _drive()
+	var menu := _game.menu
+	var c: Challenge = _game.drive.challenges[0]
+	var steps := ceili(_game._cfg.result_card.after_s * 60.0) + 5
+	await _finish(c, Challenge.End.LEFT, 50.0)
+	await _steps(steps)
+	assert_str(menu.screen).is_empty()
+	await _finish(c, Challenge.End.FINISHED, 50.0, { angle = 50.0, speed = 0.0, edge = 0.0, links = 0.0, knocks = 0.0, lost = 0.0 })
+	_game._open("pause")
+	await _steps(steps)
+	assert_str(menu.screen).is_equal("pause")
+	_game.resume()
+	await _steps(steps)
+	assert_str(menu.screen).is_equal("result")
+	_game.resume()
+	_game.drive.chosen = null
+
+
 func test_nothing_is_lost_before_the_question_is_answered() -> void:
 	var menu := _game.menu
 	var save: Dictionary = menu._save

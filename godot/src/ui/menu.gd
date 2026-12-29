@@ -24,7 +24,7 @@ const DETAILS := 540.0
 const EDGE := 80.0
 ## Dark enough for long texts over a bright sky.
 
-## The open screen: main, pause, places, challenges, garage or settings; empty while driving.
+## The open screen: main, pause, result, places, challenges, garage or settings; empty while driving.
 var screen := ""
 
 ## Why progress is not being saved, or empty. It stays on every page.
@@ -71,6 +71,8 @@ var _scroll: ScrollContainer
 ## The question that covers the open screen, or empty: { words, does, row, top }.
 var _asked := {}
 var _drawing := false
+## Seconds for which nothing pressed counts.
+var _deaf := 0.0
 ## What the last drawing showed: the screen, and whether a question covered it.
 var _drawn := []
 
@@ -180,7 +182,7 @@ func _seen() -> void:
 func back() -> void:
 	if _asked:
 		_unask()
-	elif screen == "pause":
+	elif screen in ["pause", "result"]:
 		resume_asked.emit()
 	elif screen != "main":
 		open(_home, _came)
@@ -224,6 +226,16 @@ func _end_run(does: Callable, about := "leave") -> void:
 		does.call()
 
 
+## Ignores keys and buttons for a moment, when the menu opens by itself while the player still drives.
+func go_deaf(seconds: float) -> void:
+	_deaf = seconds
+
+
+func _input(event: InputEvent) -> void:
+	if visible and _deaf > 0.0 and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -261,6 +273,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	_deaf -= dt
 	if not visible:
 		return
 	for pad in Input.get_connected_joypads():
@@ -289,11 +302,11 @@ func _redraw(fresh := false, row := "") -> void:
 		old.queue_free()
 	var p := _progress()
 	_tally.text = "%s %d/%d   ·   %s %d/%d" % [_t.medals, p.medals, _challenges.size(), _t.landmarks, p.found, _landmarks.size()]
-	var soon := Rewards.nearest(p) if screen in ["main", "pause"] else {}
+	var soon := Rewards.nearest(p) if screen in ["main", "pause", "result"] else {}
 	if soon:
 		var more: Array = _t.more[soon.need]
 		_tally.text += "\n%s: %s (%s), %s" % [_t.next_unlock, soon.item.name, _t[soon.part], more[0] if soon.missing == 1 else more[1] % soon.missing]
-	var title := Look.label(_asked.words[0] if _asked else { main = _t.title, pause = _t.paused }.get(screen, _t.get(screen, "")), Look.TITLE, Look.CREAM, 700)
+	var title := Look.label(_asked.words[0] if _asked else { main = _t.title, pause = _t.paused, result = _drive.chosen.name if _drive.chosen else "" }.get(screen, _t.get(screen, "")), Look.TITLE, Look.CREAM, 700)
 	title.add_theme_font_override("font", Look.leaning())
 	_column.add_child(title)
 	if _asked:
@@ -351,7 +364,7 @@ func _draw_foot() -> void:
 	if _turn.is_valid():
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_LEFT_SHOULDER], PlayerInput.PAD_NAMES[JOY_BUTTON_RIGHT_SHOULDER]] if _keys.on_pad else [PlayerInput.key_name("Q"), PlayerInput.key_name("E")], Look.label(_t.next_tab, Look.TEXT))
 	if screen != "main" or _asked:
-		var b := _button(_t.resume if screen == "pause" and not _asked else _t.back, back, "back")
+		var b := _button(_t.back if _asked else { pause = _t.resume, result = _t.drive_on }.get(screen, _t.back), back, "back")
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _keys.on_pad else "Esc"], b)
 		if held:
 			b.grab_focus()
@@ -407,20 +420,81 @@ func _draw_pause() -> void:
 ## The event under way, or its result.
 func _so_far(rows: Control, c: Challenge) -> void:
 	rows.add_child(RouteMap.new(c.route, c.share))
-	var line := HBoxContainer.new()
 	var score := c.score(_drive.scoring) if c.running else c.result.score
+	rows.add_child(_scored(c, score, c.tier_for(score) if c.running and not c.low_wins else c.result.tier if c.result else ""))
+	var best := Rewards.best_text(c, _all)
+	if best:
+		rows.add_child(_wrapped(best, Look.SMALL))
+
+
+## A result with its medal.
+func _scored(c: Challenge, score: float, tier: String) -> Control:
+	var line := HBoxContainer.new()
 	var value := Look.label(Rewards.result_text(c.kind, score, _all), Look.BIG, Look.CREAM, 700)
 	value.add_theme_font_override("font", Look.leaning())
 	value.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_child(value)
-	var tier := c.tier_for(score) if c.running and not c.low_wins else c.result.tier if c.result else ""
 	if tier:
 		line.add_child(Look.label(_all.zone[tier], Look.TEXT))
 		line.add_child(_medal(tier, true))
-	rows.add_child(line)
-	var best := Rewards.best_text(c, _all)
-	if best:
-		rows.add_child(_wrapped(best, Look.SMALL))
+	return line
+
+
+## After a finished event: what it brought and what to do next.
+func _draw_result() -> void:
+	var c := _drive.chosen
+	var r := c.result
+	_column.add_child(_scored(c, r.score, r.tier))
+	if r.record:
+		_column.add_child(_heading(_all.zone.record))
+	var next := Challenge.TIERS.find(r.tier) + 1
+	_column.add_child(_hint(_t.next_medal % [_all.zone[Challenge.TIERS[next]], Rewards.result_text(c.kind, c.tiers[Challenge.TIERS[next]], _all)] if next < Challenge.TIERS.size() else _t.all_medals))
+	var after := _challenges[(_challenges.find(c) + 1) % _challenges.size()]
+	_column.add_child(_big(_t.again, func() -> void: challenge_asked.emit(c)))
+	_column.add_child(_noted(_button(_t.next_event, func() -> void: challenge_asked.emit(after), "next"), after.name))
+	_column.add_child(_button(_t.drive_on, func() -> void: resume_asked.emit(), "on"))
+	for row in _column.find_children("*", "Button", false, false):
+		if r.parts:
+			_explain(row, _t.points_from, "", "", _origins.bind(r))
+		else:
+			_explain(row, c.name, _t.kinds[c.kind], "", _marks.bind(c))
+
+
+## Where the points of a drift score came from, line by line down to the score.
+func _origins(rows: Control, r: Challenge.Outcome) -> void:
+	var parts := Rewards.whole_parts(r)
+	var most := maxf(1.0, parts.values().max())
+	for part: String in _t.parts:
+		var n := parts[part]
+		if part == "knocks" and n == 0:
+			continue
+		var color := Look.RED_WORDS if part == "knocks" else Look.CREAM if n else Look.QUIET
+		var line := HBoxContainer.new()
+		var name_of := Look.label(_t.parts[part], Look.TEXT, color)
+		name_of.custom_minimum_size.x = 170.0
+		line.add_child(name_of)
+		var bar := Control.new()
+		bar.size_flags_horizontal = SIZE_EXPAND_FILL
+		bar.draw.connect(func() -> void: bar.draw_rect(Rect2(0, bar.size.y / 2.0 - 5.0, bar.size.x * n / most, 10), Look.RED if part == "knocks" else Look.AMBER))
+		line.add_child(bar)
+		line.add_child(_number(("−" if part == "knocks" else "") + Rewards.grouped(n), Look.TEXT, color))
+		rows.add_child(line)
+	rows.add_child(HSeparator.new())
+	var sum := HBoxContainer.new()
+	var says := Look.label(_t.total, Look.HEAD, Look.CREAM, 700)
+	says.size_flags_horizontal = SIZE_EXPAND_FILL
+	sum.add_child(says)
+	sum.add_child(_number(Rewards.grouped(r.score), Look.HEAD, Look.CREAM))
+	rows.add_child(sum)
+	if parts.lost > 0:
+		rows.add_child(_wrapped(_t.dropped % Rewards.grouped(parts.lost), Look.SMALL))
+
+
+static func _number(words: String, letters: int, color: Color) -> Label:
+	var l := Look.label(words, letters, color, 700)
+	l.custom_minimum_size.x = 110.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
 
 
 func _links() -> void:
@@ -814,18 +888,23 @@ func _event(c: Challenge) -> Button:
 	_explain(b, c.name, _t.kinds[c.kind], "", func(rows: Control) -> void:
 		rows.add_child(RouteMap.new(c.route))
 		rows.add_child(_facts(c))
-		for k in Challenge.TIERS:
-			var mark := HBoxContainer.new()
-			var won := Challenge.TIERS.find(c.medal) >= Challenge.TIERS.find(k)
-			mark.add_child(_medal(k, won))
-			var tier := Look.label(_all.zone[k], Look.TEXT, Look.CREAM if won else Look.QUIET)
-			tier.size_flags_horizontal = SIZE_EXPAND_FILL
-			mark.add_child(tier)
-			mark.add_child(Look.label(Rewards.result_text(c.kind, c.tiers[k], { links = "", points = "" }).strip_edges(), Look.TEXT, Look.CREAM, 700))
-			rows.add_child(mark)
-		var best := Rewards.best_text(c, _all)
-		rows.add_child(_wrapped(best if best else _all.zone.none, Look.SMALL)))
+		_marks(rows, c))
 	return b
+
+
+## The four medals of an event with their marks, and the player's best.
+func _marks(rows: Control, c: Challenge) -> void:
+	for k in Challenge.TIERS:
+		var mark := HBoxContainer.new()
+		var won := Challenge.TIERS.find(c.medal) >= Challenge.TIERS.find(k)
+		mark.add_child(_medal(k, won))
+		var tier := Look.label(_all.zone[k], Look.TEXT, Look.CREAM if won else Look.QUIET)
+		tier.size_flags_horizontal = SIZE_EXPAND_FILL
+		mark.add_child(tier)
+		mark.add_child(Look.label(Rewards.result_text(c.kind, c.tiers[k], { links = "", points = "" }).strip_edges(), Look.TEXT, Look.CREAM, 700))
+		rows.add_child(mark)
+	var best := Rewards.best_text(c, _all)
+	rows.add_child(_wrapped(best if best else _all.zone.none, Look.SMALL))
 
 
 ## What the road of an event is like, in two columns.

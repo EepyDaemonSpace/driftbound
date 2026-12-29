@@ -72,6 +72,8 @@
     "sections": { "graphics": "Graphics", "sound": "Sound", "driving": "Driving", "camera": "Camera", "display": "Display", "controls": "Controls", "credits": "Credits" },
     "on": "On", "off": "Off",
     "defaults": "Reset to defaults",
+    "again": "Again", "next_event": "Next event", "drive_on": "Drive on", "next_medal": "Next medal: %s, %s", "all_medals": "Every medal won",
+    "points_from": "Where your points came from", "parts": { "angle": "Angle", "speed": "Speed", "edge": "Road edge", "links": "Links", "knocks": "Light knocks" }, "total": "Score", "dropped": "Lost with dropped combos: %s",
     "keyboard": "Keyboard", "gamepad": "Gamepad", "waiting": "Press…", "standard": "Standard", "controls_hint": "Choose a key or button, then press the new one. Esc cancels, and always opens the menu.",
     "no_pad": "No gamepad found. Press a button on it to wake it up.",
     "places_hint": "Choose where to start.", "no_start": "Found, no starting point", "to_find": ["All places found.", "1 more to find. Drive around to discover it.", "%d more to find. Drive around to discover them."],

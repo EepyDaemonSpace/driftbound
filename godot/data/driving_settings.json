@@ -1,6 +1,7 @@
 {
   "input": { "gamepad_steer_curve": 1.4, "key_throttle_rate": 6, "key_brake_rate": 6, "key_steer_rate": 8, "smooth_throttle_rate": 1.6 },
   "key_list": { "drives": 3, "seconds": 30 },
+  "result_card": { "after_s": 1.2, "deaf_s": 0.6 },
   "camera": {
     "distance_m": 5.6, "height_m": 1.9, "min_clearance_m": 1, "look_height_m": 0.9, "look_ahead_m": 3.0,
     "yaw_response": 6, "velocity_blend": 0.55, "blend_speed_mps": 6, "fov_speed_gain": 0.35, "fov_gain_max_deg": 16,

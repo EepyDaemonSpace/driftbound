@@ -58,6 +58,16 @@ static func best_text(c: Challenge, words: Dictionary) -> String:
 	return "  ·  ".join(out)
 
 
+## The parts of a drift score in whole points that add up to the whole score shown.
+static func whole_parts(of: Challenge.Outcome) -> Dictionary[String, int]:
+	var out: Dictionary[String, int] = {}
+	for part: String in of.parts:
+		out[part] = roundi(of.parts[part])
+	var most := "angle" if out.angle >= out.speed else "speed"
+	out[most] += roundi(of.score) - (out.angle + out.speed + out.edge + out.links - out.knocks)
+	return out
+
+
 ## A whole number with commas between the thousands.
 static func grouped(n: float) -> String:
 	var text := str(roundi(n))

@@ -221,6 +221,9 @@ func test_every_challenge_starts_with_one_key_and_finishes_on_grip_alone() -> vo
 			if got.result == null:
 				continue
 			assert_int(got.result.how).override_failure_message(name).is_equal(Challenge.End.FINISHED)
+			if got.result.parts:
+				var parts: Dictionary = got.result.parts
+				assert_float(parts.angle + parts.speed + parts.edge + parts.links - parts.knocks).override_failure_message(name + " parts").is_equal_approx(got.result.score, 0.1)
 			assert_float(got.hit).override_failure_message(name).is_less(HARD_HIT)
 			if got.kind != "time":
 				assert_str(got.result.tier).override_failure_message(name).is_empty()

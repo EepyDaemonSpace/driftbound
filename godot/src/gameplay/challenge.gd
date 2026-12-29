@@ -14,6 +14,8 @@ class Outcome:
 	var score: float
 	var tier: String
 	var record: bool
+	## For a drift score: where its points came from, as DriftScoring.parts; else empty.
+	var parts := {}
 
 var name: String
 ## What is measured: `drift` points, `chain` linked drifts in one combo, `hold` the longest drift in seconds,
@@ -53,6 +55,7 @@ var medal: String:
 
 var _c: Dictionary
 var _banked_before := 0.0
+var _parts_before := {}
 var _most := 0.0
 var _idle := 0.0
 ## Progress when `_idle` last began: a car pushing at a post creeps, so only a whole meter counts as moving on.
@@ -115,6 +118,7 @@ func begin(scoring: DriftScoring) -> void:
 	_most = 0.0
 	clipped.fill(false)
 	_banked_before = scoring.banked
+	_parts_before = scoring.parts.duplicate()
 
 
 ## Follows the car for one step. Returns the challenge's share in the score rate, 0 or 1.
@@ -168,6 +172,9 @@ func _end(how: End, scoring: DriftScoring) -> float:
 	result = Outcome.new()
 	result.how = how
 	result.score = score(scoring)
+	if kind == "drift":
+		for part: String in scoring.parts:
+			result.parts[part] = scoring.parts[part] - _parts_before[part]
 	var finished := how == End.FINISHED
 	result.tier = tier_for(result.score) if finished else ""
 	result.record = finished and result.score > 0.0 and (best == 0.0 or (result.score < best if low_wins else result.score > best))

@@ -207,6 +207,66 @@ func test_a_drift_run_scores_what_is_earned_between_the_lines_and_keeps_the_best
 	assert_float(r.zone.best).is_equal(got.score)
 
 
+func _sum(parts: Dictionary) -> float:
+	return parts.angle + parts.speed + parts.edge + parts.links - parts.knocks
+
+
+func test_the_parts_of_a_score_add_up_to_it() -> void:
+	var s := DriftScoring.new(_data.scoring)
+	var edge := _sample(40.0)
+	edge.edge = true
+	var hit := _sample(40.0, 15.0, 3.0, _data.scoring.knock_force_n + 1.0)
+	_score(s, DRIFT, 40.0, 1.0)
+	assert_float(_sum(s.parts)).is_equal(0.0) # nothing counts before it is banked
+	for i in 60:
+		s.update(DT, DRIFT, edge, 1.0)
+	_score(s, DRIFT, -40.0, 1.0) # a link
+	s.update(DT, DRIFT, hit, 1.0)
+	_score(s, DRIFT, 40.0, 1.0)
+	s.settle()
+	for part: String in ["angle", "speed", "edge", "links", "knocks"]:
+		assert_float(s.parts[part]).override_failure_message(part).is_greater(0.0)
+	assert_float(_sum(s.parts)).is_equal_approx(s.banked, 0.01)
+	assert_float(s.parts.lost).is_equal(0.0)
+
+
+func test_angle_and_speed_share_the_points_by_how_good_they_were() -> void:
+	var slow := DriftScoring.new(_data.scoring)
+	var shallow := DriftScoring.new(_data.scoring)
+	for i in 60:
+		slow.update(DT, DRIFT, _sample(40.0, 7.0), 1.0)
+		shallow.update(DT, DRIFT, _sample(14.0, 24.0), 1.0)
+	slow.settle()
+	shallow.settle()
+	assert_float(slow.parts.angle).is_greater(slow.parts.speed * 2.0)
+	assert_float(shallow.parts.speed).is_greater(shallow.parts.angle * 2.0)
+
+
+func test_dropped_combos_are_counted_as_lost() -> void:
+	var s := DriftScoring.new(_data.scoring)
+	_score(s, DRIFT, 40.0, 1.0)
+	var worth := s.pending * s.multiplier
+	_score(s, SPIN, 120.0, DT)
+	assert_float(s.parts.lost).is_equal_approx(worth, 0.01)
+	_score(s, DRIFT, 40.0, 1.0)
+	worth += s.pending * s.multiplier
+	s.reset() # the player put the car back
+	assert_float(s.parts.lost).is_equal_approx(worth, 0.01)
+	assert_float(_sum(s.parts)).is_equal(0.0)
+
+
+func test_a_drift_result_knows_its_own_parts_only() -> void:
+	var r := Run.new(_data)
+	r.go(0, 30, -101) # points from before the line are not in it
+	var got := r.zone.result
+	assert_float(_sum(got.parts)).is_equal_approx(got.score, 0.01)
+	var whole := Rewards.whole_parts(got)
+	assert_int(int(_sum(whole))).is_equal(roundi(got.score))
+	var timed := Run.new(_data, "time", { bronze = 9, silver = 8, gold = 7, elite = 6 })
+	timed.go(0, 5, -101)
+	assert_dict(timed.zone.result.parts).is_empty()
+
+
 func test_a_run_starts_only_forward_and_between_the_gate_posts() -> void:
 	for path: Array in [[0, -20, 20, false], [8, 20, -20, false], [3, 20, -20, true]]:
 		var r := Run.new(_data)
