@@ -51,7 +51,7 @@ func test_a_spin_lasts_until_the_car_is_straight() -> void:
 
 func test_a_hard_hit_locks_out_then_recovers() -> void:
 	var d := DriftDetector.new(_data.detection)
-	assert_int(d.update(DT, _sample(30, 15.0, 3.0, 40000.0))).is_equal(IMPACT)
+	assert_int(d.update(DT, _sample(30, 15.0, 3.0, _data.detection.impact_force_n + 1.0))).is_equal(IMPACT)
 	assert_int(_feed(d, _sample(0), 0.3)).is_equal(IMPACT)
 	assert_int(_feed(d, _sample(0), 0.4)).is_equal(GRIP)
 
@@ -77,18 +77,68 @@ func test_a_combo_banks_only_after_the_grace_period() -> void:
 	assert_float(s.pending).is_equal(0.0)
 
 
-func test_linked_drifts_raise_the_multiplier_up_to_its_cap() -> void:
+## Changes sides `times` over, with the road turning `corner_deg`, left and right in turn, before each change.
+func _links(s: DriftScoring, times: int, corner_deg: float) -> void:
+	for i in times + 1:
+		for k in 30:
+			var sample := _sample(-40 if i % 2 else 40)
+			sample.bend = deg_to_rad(corner_deg) if i % 2 else 0.0
+			s.update(DT, DRIFT, sample, 1.0)
+
+
+func test_corners_make_the_multiplier_and_wiggling_adds_little() -> void:
+	for want: Array in [[6, 45.0, 4.0], [6, 0.0, 1.6], [6, 15.0, 1.6], [80, 0.0, 1.6], [80, 45.0, _data.scoring.max_multiplier]]:
+		var s := DriftScoring.new(_data.scoring)
+		_links(s, want[0], want[1])
+		assert_float(s.multiplier).override_failure_message("%s: %.2f" % [want, s.multiplier]).is_equal_approx(want[2], 1e-4)
+		assert_int(s.links).is_equal(want[0] + 1)
+
+
+func test_a_new_slide_in_the_same_direction_also_links_and_a_new_combo_starts_afresh() -> void:
 	var s := DriftScoring.new(_data.scoring)
 	_score(s, DRIFT, 40, 1.0)
-	assert_float(s.multiplier).is_equal(1.0)
-	_score(s, DRIFT, -40, 1.0)
-	assert_float(s.multiplier).is_equal(1.5)
 	_score(s, GRIP, 0, 0.4)
-	_score(s, DRIFT, -40, 1.0)
-	assert_float(s.multiplier).is_equal(2.0)
-	for i in 20:
-		_score(s, DRIFT, -40 if i % 2 else 40, 0.2)
-	assert_float(s.multiplier).is_equal(_data.scoring.max_multiplier)
+	_score(s, DRIFT, 40, 1.0)
+	assert_float(s.multiplier).is_equal_approx(1.1, 1e-4)
+	_score(s, GRIP, 0, 2.0)
+	_links(s, 6, 0.0)
+	assert_float(s.multiplier).is_equal_approx(1.6, 1e-4)
+
+
+func test_a_light_knock_costs_one_step_once_a_second_and_keeps_the_combo() -> void:
+	var s := DriftScoring.new(_data.scoring)
+	_links(s, 4, 45.0)
+	var pending := s.pending
+	var knock: float = _data.scoring.knock_force_n + 1.0
+	s.update(DT, DRIFT, _sample(40, 15.0, 3.0, _data.scoring.knock_force_n - 1.0), 1.0)
+	assert_float(s.multiplier).is_equal(3.0)
+	for i in 30: # half a second along a rail is one knock
+		s.update(DT, DRIFT, _sample(40, 15.0, 3.0, knock), 1.0)
+	assert_float(s.multiplier).is_equal(2.5)
+	assert_float(s.pending).is_greater(pending)
+	for i in 600:
+		s.update(DT, DRIFT, _sample(40, 15.0, 3.0, knock), 1.0)
+	assert_float(s.multiplier).is_equal(1.0)
+	assert_float(_data.scoring.knock_force_n).is_less(_data.detection.impact_force_n)
+
+
+func test_knocks_outside_a_combo_cost_nothing() -> void:
+	var s := DriftScoring.new(_data.scoring)
+	s.update(DT, GRIP, _sample(0, 15.0, 0.0, _data.scoring.knock_force_n + 1.0), 1.0)
+	assert_int(s.knocks).is_equal(0)
+
+
+func test_the_road_edge_pays_more_only_while_drifting() -> void:
+	var middle := DriftScoring.new(_data.scoring)
+	var edge := DriftScoring.new(_data.scoring)
+	var close := _sample(40)
+	close.edge = true
+	_score(middle, DRIFT, 40, 1.0)
+	for i in 60:
+		edge.update(DT, DRIFT, close, 1.0)
+	assert_float(edge.pending / middle.pending).is_equal_approx(_data.scoring.edge_bonus, 1e-4)
+	edge.update(DT, GRIP, close, 1.0)
+	assert_bool(edge.on_edge).is_false()
 
 
 func test_a_spin_or_hit_loses_the_open_combo_and_keeps_the_banked_points() -> void:
@@ -155,6 +205,66 @@ func test_a_drift_run_scores_what_is_earned_between_the_lines_and_keeps_the_best
 	assert_str(got.tier).is_equal(r.zone.tier_for(got.score))
 	assert_float(r.s.banked).is_equal_approx(before + got.score, 5.0)
 	assert_float(r.zone.best).is_equal(got.score)
+
+
+func _sum(parts: Dictionary) -> float:
+	return parts.angle + parts.speed + parts.edge + parts.links - parts.knocks
+
+
+func test_the_parts_of_a_score_add_up_to_it() -> void:
+	var s := DriftScoring.new(_data.scoring)
+	var edge := _sample(40.0)
+	edge.edge = true
+	var hit := _sample(40.0, 15.0, 3.0, _data.scoring.knock_force_n + 1.0)
+	_score(s, DRIFT, 40.0, 1.0)
+	assert_float(_sum(s.parts)).is_equal(0.0) # nothing counts before it is banked
+	for i in 60:
+		s.update(DT, DRIFT, edge, 1.0)
+	_score(s, DRIFT, -40.0, 1.0) # a link
+	s.update(DT, DRIFT, hit, 1.0)
+	_score(s, DRIFT, 40.0, 1.0)
+	s.settle()
+	for part: String in ["angle", "speed", "edge", "links", "knocks"]:
+		assert_float(s.parts[part]).override_failure_message(part).is_greater(0.0)
+	assert_float(_sum(s.parts)).is_equal_approx(s.banked, 0.01)
+	assert_float(s.parts.lost).is_equal(0.0)
+
+
+func test_angle_and_speed_share_the_points_by_how_good_they_were() -> void:
+	var slow := DriftScoring.new(_data.scoring)
+	var shallow := DriftScoring.new(_data.scoring)
+	for i in 60:
+		slow.update(DT, DRIFT, _sample(40.0, 7.0), 1.0)
+		shallow.update(DT, DRIFT, _sample(14.0, 24.0), 1.0)
+	slow.settle()
+	shallow.settle()
+	assert_float(slow.parts.angle).is_greater(slow.parts.speed * 2.0)
+	assert_float(shallow.parts.speed).is_greater(shallow.parts.angle * 2.0)
+
+
+func test_dropped_combos_are_counted_as_lost() -> void:
+	var s := DriftScoring.new(_data.scoring)
+	_score(s, DRIFT, 40.0, 1.0)
+	var worth := s.pending * s.multiplier
+	_score(s, SPIN, 120.0, DT)
+	assert_float(s.parts.lost).is_equal_approx(worth, 0.01)
+	_score(s, DRIFT, 40.0, 1.0)
+	worth += s.pending * s.multiplier
+	s.reset() # the player put the car back
+	assert_float(s.parts.lost).is_equal_approx(worth, 0.01)
+	assert_float(_sum(s.parts)).is_equal(0.0)
+
+
+func test_a_drift_result_knows_its_own_parts_only() -> void:
+	var r := Run.new(_data)
+	r.go(0, 30, -101) # points from before the line are not in it
+	var got := r.zone.result
+	assert_float(_sum(got.parts)).is_equal_approx(got.score, 0.01)
+	var whole := Rewards.whole_parts(got)
+	assert_int(int(_sum(whole))).is_equal(roundi(got.score))
+	var timed := Run.new(_data, "time", { bronze = 9, silver = 8, gold = 7, elite = 6 })
+	timed.go(0, 5, -101)
+	assert_dict(timed.zone.result.parts).is_empty()
 
 
 func test_a_run_starts_only_forward_and_between_the_gate_posts() -> void:

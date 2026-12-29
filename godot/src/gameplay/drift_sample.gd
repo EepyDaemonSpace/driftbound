@@ -10,6 +10,10 @@ var angle := 0.0
 var rear_slip := 0.0
 ## Force on the car's body, N.
 var impact := 0.0
+## How far the road has turned since some moment, radians; only the difference between two samples means anything.
+var bend := 0.0
+## A rear wheel runs close inside the road's edge.
+var edge := false
 
 
 static func of(new_speed: float, new_angle: float, new_slip: float, new_impact := 0.0) -> DriftSample:

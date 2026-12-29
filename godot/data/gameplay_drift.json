@@ -8,7 +8,7 @@
     "enter_hold_s": 0.1,
     "exit_hold_s": 0.15,
     "spin_angle_deg": 110,
-    "impact_force_n": 25000,
+    "impact_force_n": 250000,
     "impact_lockout_s": 0.5
   },
   "scoring": {
@@ -24,8 +24,16 @@
     "smooth_rate_degps": 160,
     "smooth_floor": 0.3,
     "grace_s": 1.3,
-    "link_bonus": 0.5,
-    "max_multiplier": 5
+    "corner_link": 0.5,
+    "corner_turn_deg": 20,
+    "other_link": 0.1,
+    "other_links_max": 0.6,
+    "max_multiplier": 5,
+    "edge_bonus": 1.25,
+    "edge_m": 1.0,
+    "knock_force_n": 25000,
+    "knock_cost": 0.5,
+    "knock_pause_s": 1.0
   },
   "zone": {
     "corridor_m": 14,

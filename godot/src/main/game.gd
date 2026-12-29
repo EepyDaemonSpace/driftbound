@@ -4,6 +4,7 @@ extends Node3D
 ## player asks for.
 
 const SAVE_EVERY_S := 2.0
+const WARN_S := 10.0
 ## Inside the garage, near enough to open its menu, m.
 const BAY_M := 9.0
 const VOLUME_STEP := 0.1
@@ -25,12 +26,17 @@ var _input: PlayerInput
 var _effects: TireEffects
 var _audio: GameAudio
 var _text: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MapBuilder.TEXTS))
-var _bay: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving_settings.json")).camera.showcase
+var _cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving_settings.json"))
+var _bay: Dictionary = _cfg.camera.showcase
 var _trunks := PackedVector2Array()
 var _ambience: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameAudio.DATA)).ambience
 var _landmarks: Array
 var _lessons_on := true
+## Seconds until the card of the last result opens.
+var _result_in := 0.0
 var _heard: Challenge.Outcome
+## What was unlocked when last looked, see Rewards.earned.
+var _earned: Dictionary[String, Dictionary]
 var _look_again := 0.0
 var _save_again := 0.0
 
@@ -80,7 +86,7 @@ func _build() -> void:
 	hud = Hud.new(drive, _input, _data.settings)
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	screens.add_child(hud)
-	menu = Menu.new(_data, _input, drive.challenges, _landmarks)
+	menu = Menu.new(_data, _input, drive, _landmarks)
 	screens.add_child(menu)
 	menu.drive_asked.connect(start_from)
 	menu.resume_asked.connect(resume)
@@ -88,7 +94,8 @@ func _build() -> void:
 		drive.start_challenge(c)
 		_go())
 	menu.show_asked.connect(_show_car)
-	menu.exit_asked.connect(_quit)
+	menu.turn_asked.connect(camera.turn)
+	menu.exit_asked.connect(_exit)
 	menu.settings_changed.connect(_apply_settings)
 	menu.setup_changed.connect(_apply_setup)
 	menu.looks_changed.connect(_apply_looks)
@@ -97,9 +104,14 @@ func _build() -> void:
 
 ## Puts back what the last visit left.
 func _restore() -> void:
+	_saves.retire(drive.challenges)
 	drive.scoring.best = _data.scores.combo
 	for c in drive.challenges:
 		c.best = _records(c).get(c.name, 0.0)
+		var old: Dictionary = _data.scores.before.zones.get(c.name, {})
+		c.old_best = old.get("score", 0.0)
+		c.old_medal = old.get("medal", "")
+	_earned = Rewards.earned(_progress())
 	drive.lessons = _data.lessons
 	_lessons_on = _data.settings.tutorial
 	drive.start_at(world.course.data.spawn)
@@ -116,6 +128,30 @@ func _keep() -> void:
 			_records(c)[c.name] = c.best
 	_data.lessons = drive.lessons
 	_saves.write()
+	_tell_saving()
+
+
+## Says it when saving fails, and when it works again.
+func _tell_saving() -> void:
+	var trouble: String = _text.save_trouble.get(_saves.problem, "")
+	if trouble == menu.trouble:
+		return
+	menu.trouble = trouble
+	if trouble:
+		hud.warn(trouble, WARN_S)
+	else:
+		hud.warn("", 0.0)
+		hud.announce(_text.save_works, 5.0)
+
+
+## Leaves from the menu, but asks once more if the last write failed after the player was told all is saved.
+func _exit() -> void:
+	var knew := menu.trouble != ""
+	_keep()
+	if menu.trouble and not knew:
+		menu.ask_exit()
+	else:
+		_quit()
 
 
 func _records(c: Challenge) -> Dictionary:
@@ -164,11 +200,23 @@ func resume() -> void:
 
 func _go() -> void:
 	menu.close()
+	if camera.showcase: # a new drive, not a pause
+		_show_keys_at_first()
+		if menu.trouble:
+			hud.warn(menu.trouble, WARN_S)
 	camera.showcase = false
 	camera.snap()
 	_input.in_menu = false
 	hud.visible = true
 	get_tree().paused = false
+
+
+## A new player sees the list of keys at the start of the first drives. Later its own key shows it.
+func _show_keys_at_first() -> void:
+	var first: bool = _data.drives < _cfg.key_list.drives
+	hud.show_keys(_cfg.key_list.seconds if first else 0.0)
+	if first:
+		_data.drives += 1
 
 
 ## Puts the car on show in the garage. The world runs on behind the menu, so it settles on its springs.
@@ -220,11 +268,25 @@ func _apply_setup() -> void:
 	_model.camber_rear = deg_to_rad(_data.setup.rear_camber - usual.rear_camber)
 
 
-func _apply_looks() -> void:
+func _progress() -> Dictionary:
 	var medals: Array[String] = []
 	for c in drive.challenges:
 		medals.append(c.medal)
-	var done := Rewards.progress(medals, _data.found.size())
+	return Rewards.progress(medals, _data.found.size())
+
+
+## Announces what the last medal or place unlocked, and has the garage mark it.
+func _tell_unlocks() -> void:
+	var now := Rewards.earned(_progress())
+	for id in now:
+		if not id in _earned:
+			_data.fresh.append(id)
+			hud.announce("%s: %s (%s)" % [_text.unlocked, now[id].name, _text.menu[id.get_slice(".", 0)]], 3.0)
+	_earned = now
+
+
+func _apply_looks() -> void:
+	var done := _progress()
 	for part: Array in [["paint", "paint", "paints"], ["rim", "rims", "rims"]]:
 		var hex := ""
 		for i: Dictionary in Setup.data()[part[2]]:
@@ -254,7 +316,7 @@ func _on_pressed(action: String) -> void:
 		"forces": _model.show_forces = not _model.show_forces
 		"transmission": _flip("automatic")
 		"assist": _flip("assist")
-		"help": _flip("help")
+		"help": hud.toggle_keys()
 		"mute":
 			_flip("muted")
 			hud.show_volume(0.0 if own.muted else own.volume)
@@ -278,7 +340,7 @@ func _in_bay() -> bool:
 	return Vector2(car.global_position.x - _bay.x, car.global_position.z - _bay.z).length() < BAY_M and car.speed < 3.0
 
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if drive == null or get_tree().paused:
 		return
 	if camera.showcase:
@@ -289,12 +351,21 @@ func _physics_process(_dt: float) -> void:
 	for l: Dictionary in _landmarks:
 		if not l.id in _data.found and Vector2(l.x - car.global_position.x, l.z - car.global_position.z).length() < l.radius:
 			_data.found.append(l.id)
-			hud.show_found(l.name)
+			hud.announce("%s: %s" % [_text.found, l.name], 5.0)
 			_audio.tone("good")
+			_tell_unlocks()
 	var result := drive.chosen.result if drive.chosen else null
 	if result and result != _heard:
 		_audio.tone("good" if result.tier else "end")
+		_tell_unlocks()
+		_result_in = _cfg.result_card.after_s
 	_heard = result
+	# Only a finished run opens its card: a run also begins by just driving through a gate, and then leaving the road.
+	if result and result.how == Challenge.End.FINISHED and _result_in > 0.0:
+		_result_in -= dt
+		if _result_in <= 0.0:
+			_open("result")
+			menu.go_deaf(_cfg.result_card.deaf_s)
 
 
 func _process(dt: float) -> void:

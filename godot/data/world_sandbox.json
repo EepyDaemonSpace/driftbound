@@ -23,9 +23,11 @@
     {"name": "ridge_descent", "surface": "asphalt", "width": 8, "closed": false, "center_line": false, "points": [[-648, -415, 52], [-672, -407, 52], [-694, -394, 51.6], [-718, -381, 49], [-740, -366, 45], [-745, -318, 39], [-705, -278, 33], [-722, -228, 27], [-768, -198, 21], [-752, -152, 15], [-712, -138, 12], [-692, -114, 11], [-680, -92, 11]]}
   ],
   "challenges": [
+    { "name": "Valley East", "kind": "drift", "road": "valley_loop", "from": [75, -45], "to": [329, -199], "run_up_m": 25, "tiers": { "bronze": 250, "silver": 800, "gold": 1800, "elite": 3000 } },
     { "name": "Pagoda Sweep", "kind": "drift", "road": "valley_loop", "from": [181, -243], "to": [-134, -178], "run_up_m": 45, "tiers": { "bronze": 300, "silver": 1000, "gold": 2500, "elite": 4000 } },
     { "name": "Forest Sweep", "kind": "drift", "road": "forest_sweep", "from": [-392, -128], "to": [-640, -68], "run_up_m": 35, "tiers": { "bronze": 250, "silver": 800, "gold": 1800, "elite": 3000 } },
     { "name": "Ridge Climb", "kind": "drift", "road": "ridge_run", "from": [-452, -185], "to": [-560, -428], "run_up_m": 30, "tiers": { "bronze": 300, "silver": 1000, "gold": 2200, "elite": 3600 } },
+    { "name": "Touge Drift", "kind": "drift", "road": "touge", "from": [230, -215], "to": [170, -97], "run_up_m": 28, "tiers": { "bronze": 300, "silver": 1000, "gold": 2200, "elite": 3600 } },
     { "name": "Ridge Descent", "kind": "chain", "road": "ridge_descent", "from": [-690, -392], "to": [-712, -140], "run_up_m": 30, "tiers": { "bronze": 2, "silver": 4, "gold": 6, "elite": 8 } },
     { "name": "Yard Hold", "kind": "hold", "x": -120, "z": 60, "radius": 50, "run_up_m": 0, "tiers": { "bronze": 2, "silver": 4, "gold": 8, "elite": 15 } },
     { "name": "Clipping Points", "kind": "precision", "road": "forest_sweep", "from": [-668, -96], "to": [-712, 72], "run_up_m": 40, "clips": [[25, 1], [58, 1], [92, -1], [125, -1], [160, -1], [195, -1]], "tiers": { "bronze": 2, "silver": 3, "gold": 5, "elite": 6 } },

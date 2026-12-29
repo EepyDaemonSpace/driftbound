@@ -16,7 +16,7 @@ Follow [Play it](README.md#play-it) to open the game in Godot 4.8.
   `production/qa/evidence/godot/`.
 - New models, textures and sounds need a license that allows changing and sharing
   them. List them in `assets/provenance.yaml`. No real logos or photos of people.
-- If a change goes against [the design](design/driftbound-gdd.md), update the design too.
+- For a change to how the game plays, open an issue first.
 
 ## Pull requests
 

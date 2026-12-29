@@ -13,7 +13,7 @@ practise, explore, tune the car, or chase medals.
   helps you catch it, and can be switched off.
 - **An open map** with a practice yard, a valley loop, a touge climb, a cedar
   forest, a small town and a mountain ridge, and nine places to discover.
-- **Eight challenges** with bronze, silver, gold and elite medals: drift score,
+- **Ten challenges** with bronze, silver, gold and elite medals: drift score,
   linked drifts, longest slide, clipping points and time trials.
 - **A garage** with 22 tuning settings, four ready-made setups, 20 slots for
   your own, and paint and wheel colors, some of them unlocked by playing.
@@ -60,7 +60,7 @@ set the game to **High performance**. Speed on an RTX 3050 Ti laptop at
 | Clutch | Shift | B |
 | Shift up / down | E / Q | RB / LB |
 | Automatic or manual | M | View |
-| Start or restart a challenge, open the garage | F | X |
+| Start or restart an event, open the garage | F | X |
 | Back on the nearest road | R | Y |
 | Back to the garage | Backspace | |
 | Change view | C | Left stick click |
@@ -104,8 +104,7 @@ have a window, so not with `--headless`:
 godot --path godot -s res://tools/build_map.gd
 ```
 
-The design is in [design/driftbound-gdd.md](design/driftbound-gdd.md), and the
-handling choices in
+The handling choices are in
 [docs/architecture/adr-0001-vehicle-physics.md](docs/architecture/adr-0001-vehicle-physics.md).
 An earlier version ran in the browser; it is in the git history up to `74fbed8`.
 

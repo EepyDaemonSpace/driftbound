@@ -84,3 +84,17 @@
   tool: "godot/tools/build_map.gd"
   date: 2026-12-29
   ships: true
+# The medals: shapes and facets drawn by a script, then rendered as metal in ComfyUI on this computer (canny ControlNet
+# for the shape, denoise 0.6, seeds 11, 12, 12, 11), then cut out and scaled to 128 px.
+- path: assets/source/ui/medal_*.png
+  origin: ai
+  tool: "ComfyUI 0.47.3"
+  model: "v1-5-pruned-emaonly, control_v11p_sd15_canny_fp16"
+  date: 2026-12-30
+  ships: false
+- path: godot/assets/ui/medal_*.png
+  origin: ai
+  tool: "ComfyUI 0.47.3, cut out with Pillow"
+  model: "v1-5-pruned-emaonly, control_v11p_sd15_canny_fp16"
+  date: 2026-12-30
+  ships: true

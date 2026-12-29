@@ -85,6 +85,21 @@ func road_gap(x: float, z: float) -> float:
 	return least if least <= REACH else INF
 
 
+## The road (x) and its piece (y) under a point, the nearest middle line first; -1, -1 on a pad or off the road.
+func piece_at(x: float, z: float) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	if on_any_pad(x, z):
+		return best
+	var least := INF
+	var near: PackedInt32Array = _squares.get(Vector2i(floori(x / SQUARE), floori(z / SQUARE)), PackedInt32Array())
+	for i in range(0, near.size(), 2):
+		var away := _away_squared(roads[near[i]], near[i + 1], x, z)
+		if away < least and away <= roads[near[i]].half_width ** 2:
+			least = away
+			best = Vector2i(near[i], near[i + 1])
+	return best
+
+
 ## The nearest place to put the car back, as Vector3(x, heading, z): the middle of a road, or one of the course's own
 ## places. On a road it follows the direction nearest to `facing`.
 func nearest_respawn(x: float, z: float, facing: float) -> Vector3:
@@ -171,6 +186,7 @@ func _route(d: Dictionary) -> Route:
 	var out := Route.new()
 	if d.has("x"):
 		out.half_width = d.radius
+		out.surface = surface_at(d.x, d.z)
 		out.start = Vector3(d.x, 0.0, d.z)
 		out.finish = out.start
 		out.run_up = out.start + Vector3(0.0, 0.0, d.radius / 2.0)
@@ -183,11 +199,14 @@ func _route(d: Dictionary) -> Route:
 	var all := road.line
 	var from := road.nearest_point(d.from[0], d.from[1])
 	var to := road.nearest_point(d.to[0], d.to[1])
+	# A closed road has one direction for events; on an open one they may also run from its far end.
+	var way := 1 if road.closed or from < to else -1
 	out.half_width = road.half_width
+	out.surface = road.surface
 	out.line.append(all[from])
 	var i := from
 	while i != to:
-		var next := road.step(i, 1)
+		var next := road.step(i, way)
 		assert(next != i, "Challenge %s ends before it starts" % d.name)
 		out.length += Vector2(all[next].x - all[i].x, all[next].z - all[i].z).length()
 		out.line.append(all[next])
@@ -195,12 +214,12 @@ func _route(d: Dictionary) -> Route:
 		i = next
 	var back := from
 	var left: float = d.run_up_m
-	while left > 0.0 and road.step(back, -1) != back:
-		var before := road.step(back, -1)
+	while left > 0.0 and road.step(back, -way) != back:
+		var before := road.step(back, -way)
 		left -= Vector2(all[before].x - all[back].x, all[before].z - all[back].z).length()
 		back = before
-	out.start = _gate(road, from)
-	out.finish = _gate(road, to)
+	out.start = _gate(road, from, way)
+	out.finish = _gate(road, to, way)
 	out.run_up = Vector3(all[back].x, atan2(all[back].x - all[from].x, all[back].z - all[from].z), all[back].z) # facing the gate
 	for clip: Array in d.get("clips", []):
 		var k := 0
@@ -213,7 +232,7 @@ func _route(d: Dictionary) -> Route:
 	return out
 
 
-static func _gate(road: Road, i: int) -> Vector3:
-	var a := road.line[road.step(i, -1)]
-	var b := road.line[road.step(i, 1)]
+static func _gate(road: Road, i: int, way: int) -> Vector3:
+	var a := road.line[road.step(i, -way)]
+	var b := road.line[road.step(i, way)]
 	return Vector3(road.line[i].x, atan2(a.x - b.x, a.z - b.z), road.line[i].z)
