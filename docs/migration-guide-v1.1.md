@@ -2,7 +2,7 @@
 
 This guide covers converting an **existing project's config files** to
 `project.yaml`. It is distinct from the template-diff instructions in
-[UPGRADING.md](../UPGRADING.md) — that file tells you which *skill and agent
+[UPGRADING.md](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/main/UPGRADING.md) — that file tells you which *skill and agent
 files* changed between releases and whether they're safe to overwrite. This
 guide covers your *project's own data*: the values you configured in
 `production/stage.txt`, `production/review-mode.txt`, and
