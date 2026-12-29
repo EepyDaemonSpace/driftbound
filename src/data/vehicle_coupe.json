@@ -37,6 +37,8 @@
     "inertia_kgm2": 0.3,
     "friction_nm": 30,
     "friction_nm_per_rads": 0.1,
+    "closed_throttle_nm_per_rads": 0.35,
+    "closed_throttle": 0.1,
     "torque_curve": [
       { "rpm": 0, "torque_nm": 105 },
       { "rpm": 1000, "torque_nm": 165 },
@@ -70,7 +72,7 @@
     "high_speed_angle_deg": 5,
     "half_speed_mps": 9,
     "rate_degps": 480,
-    "assist_strength": 0.9,
+    "assist_strength": 0.97,
     "assist_min_speed_mps": 5
   },
   "aero": { "drag": 0.42, "downforce": 0.25 }

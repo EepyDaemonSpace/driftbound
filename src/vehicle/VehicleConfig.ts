@@ -29,6 +29,8 @@ export interface VehicleDefinition {
   engine: {
     idle_rpm: number; redline_rpm: number; inertia_kgm2: number;
     friction_nm: number; friction_nm_per_rads: number;
+    /** Extra braking with the throttle shut, gone once it is open by the share `closed_throttle`. It makes lifting off in a corner loosen the rear. */
+    closed_throttle_nm_per_rads: number; closed_throttle: number;
     torque_curve: { rpm: number; torque_nm: number }[];
   };
   clutch: { max_torque_nm: number; bite_start_rpm: number; bite_full_rpm: number };

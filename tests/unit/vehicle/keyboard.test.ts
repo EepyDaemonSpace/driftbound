@@ -84,3 +84,43 @@ describe('an ordinary keyboard player, with the settings the game starts with', 
     expect(await ordinary(speed, () => ({ left: true, gas: true }))).toBeGreaterThan(25);
   });
 });
+
+/** Drives `script`, then `after` from when the player, 0.25 s late, sees a drift. Angles in degrees, `last` at the end. */
+async function start(speed: number, script: (t: number) => Keys, after?: (angle: number) => Keys): Promise<{ drifted: boolean; most: number; last: number }> {
+  const sim = await makeSim(), keys = keyboard(), seen: { angle: number; drift: boolean }[] = [];
+  sim.vehicle.steering.assist = readSettings().assist;
+  launchTo(sim, speed);
+  let caught = false;
+  for (let i = 0; i < 330; i++) {
+    const angle = deg(sim.vehicle.driftAngle), was = seen[Math.max(0, i - 15)];
+    seen.push({ angle, drift: sim.detector.state === 'drift' });
+    caught ||= !!was?.drift;
+    keys.step(sim, caught && after ? after(was.angle) : script(i / 60));
+  }
+  sim.dispose();
+  return { drifted: seen.some(s => s.drift), most: Math.max(...seen.map(s => Math.abs(s.angle))), last: Math.abs(seen[seen.length - 1].angle) };
+}
+
+const tapped = (t: number): boolean => t % 0.4 < 0.25;
+/** A left corner held on part throttle, with the gas released for good after a second. */
+const liftOff = (t: number): Keys => ({ left: true, gas: t < 1 && tapped(t) });
+/** A flick to the right on the gas, then the left corner on part throttle. */
+const feint = (t: number): Keys => t < 0.7 ? { right: true, gas: true } : { left: true, gas: tapped(t) };
+
+describe('starting a drift from weight transfer (GDD 6.9)', () => {
+  it.each([20, 22, 24])('slides at %i m/s when the gas is released in a corner, not when it is kept', async speed => {
+    expect((await start(speed, liftOff)).drifted).toBe(true);
+    expect((await start(speed, t => ({ left: true, gas: tapped(t) }))).drifted).toBe(false);
+  });
+
+  it.each([22, 26, 30])('slides at %i m/s after a flick the other way, not without it', async speed => {
+    expect((await start(speed, feint)).drifted).toBe(true);
+    expect((await start(speed, t => ({ left: true, gas: tapped(t) }))).drifted).toBe(false);
+  });
+
+  it.each([16, 18, 20, 22, 24, 26, 28, 30])('straightens up from either at %i m/s after letting go or steering against it', async speed => {
+    for (const script of [liftOff, feint]) for (const after of [(): Keys => ({}), (angle: number): Keys => ({ right: angle > 5 })]) {
+      expect((await start(speed, script, after)).most).toBeLessThan(85);
+    }
+  });
+});

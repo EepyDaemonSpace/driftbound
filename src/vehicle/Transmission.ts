@@ -64,9 +64,10 @@ export class Transmission {
     // First is too short to drift in, so a slide on its limiter takes second.
     const sliding = Math.abs(driftAngle) > t.auto_hold_drift_angle_deg * DEG;
     const cornering = Math.abs(input.steer) > t.auto_corner_steer;
-    const highest = sliding || cornering ? t.auto_upshift_rpm : lerp(t.auto_gentle_upshift_rpm, t.auto_upshift_rpm, this.demand);
+    const eager = this.demand ** 2; // light taps at a cruise barely move the shift points, full gas moves them all the way
+    const highest = sliding || cornering ? t.auto_upshift_rpm : lerp(t.auto_gentle_upshift_rpm, t.auto_upshift_rpm, eager);
     const ready = sliding ? this.gear === 1 || roadRpm(this.gear) > this.d.engine.redline_rpm : input.throttle > 0.05 && roadRpm(this.gear) > 0.8 * highest; // off the gas it keeps the gear for the corner
-    const lowest = sliding ? t.auto_downshift_sliding_rpm : lerp(t.auto_gentle_downshift_rpm, t.auto_downshift_rpm, this.demand);
+    const lowest = sliding ? t.auto_downshift_sliding_rpm : lerp(t.auto_gentle_downshift_rpm, t.auto_downshift_rpm, eager);
     const kickdown = !sliding && this.gear > 2 && input.throttle > FLOORED && (cornering || this.demand > FLOORED) && roadRpm(this.gear - 1) < t.auto_kickdown_rpm;
     if (this.gear < t.gear_ratios.length && engineRpm > highest && ready) this.shift(this.gear + 1);
     else if (this.gear > 1 && (roadRpm(this.gear) < lowest || kickdown)) this.shift(this.gear - 1);

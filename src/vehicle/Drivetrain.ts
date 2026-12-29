@@ -51,7 +51,8 @@ export class Drivetrain {
     const e = this.d.engine, idle = e.idle_rpm * RPM_TO_RADS, wheelInertia = this.d.wheel_inertia_kgm2;
     const power = this.rpm < e.redline_rpm ? throttle * torqueAt(e.torque_curve, this.rpm) : 0;
     const drag = e.friction_nm + e.friction_nm_per_rads * this.engineSpeed;
-    this.engineSpeed += (power - drag * (1 - throttle)) * dt / e.inertia_kgm2;
+    const shut = e.closed_throttle_nm_per_rads * this.engineSpeed * Math.max(0, 1 - throttle / e.closed_throttle);
+    this.engineSpeed += (power - drag * (1 - throttle) - shut) * dt / e.inertia_kgm2;
     if (this.engineSpeed < idle) this.engineSpeed += (idle - this.engineSpeed) * Math.min(1, 12 * dt);
 
     this.clutchTorque = 0;

@@ -58,6 +58,8 @@ oscillate, worst near a standstill. The GDD fixes the step at 60 Hz to start and
 - The tire is one normalized combined-slip curve (`TireModel`): peak at slip 1, then a slow fall, so slides stay catchable.
 - In a slide the steering limit opens on the countersteer side. That gives reach, not steering: with no input the wheels
   point straight. The stability assist is separate, on by default, optional and shown on the HUD.
+- A shut throttle brakes the rear wheels well beyond plain engine friction (`closed_throttle_nm_per_rads`), so lifting off in
+  a corner starts a slide (GDD 6.9). Plain friction acts at part throttle too: raising that instead spoiled held drifts and cruising.
 
 ## Alternatives Considered
 
