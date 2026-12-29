@@ -5,11 +5,11 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 ## Technology Stack
 
-- **Engine**: Web (Vite 8.3.4, TypeScript 7.0.2, PlayCanvas 2.25.0, Rapier 0.21.0)
-- **Language**: TypeScript
+- **Engine**: Godot 4.8 (Forward+, Jolt); the project is in `godot/`
+- **Language**: GDScript, tests with gdUnit4 6.2.3
 - **Version Control**: Git with trunk-based development
-- **Build System**: Vite — `npm run build` for `dist/`, `npm run build:single` for one self-contained HTML file
-- **Asset Pipeline**: tuning data in `src/data/`; assets in `assets/`, imported in the code (Blender to GLB after the handling gate)
+- **Build System**: Godot export, preset "Windows", to `godot/builds/`
+- **Asset Pipeline**: tuning data in `godot/data/`; game assets in `godot/assets/`; Blender and downloaded sources in `assets/source/`
 
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with
 > dedicated sub-specialists. Use the set matching your engine.
@@ -25,7 +25,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
      step and /project-settings (engine.name) write
      @docs/engine-reference/<engine>/VERSION.md here for the chosen engine. Skills
      that need the pinned version read that file on demand either way. -->
-@docs/engine-reference/web/VERSION.md
+@docs/engine-reference/godot/VERSION.md
 
 
 ## Technical Preferences

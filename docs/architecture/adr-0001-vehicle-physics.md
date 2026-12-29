@@ -1,4 +1,4 @@
-# ADR-0001: Vehicle physics on Rapier with a custom tire and drivetrain layer
+# ADR-0001: Vehicle physics with a custom tire and drivetrain layer
 
 ## Status
 
@@ -10,11 +10,18 @@ Accepted
 
 ## Last Verified
 
-2026-12-28
+2026-12-29
 
 ## Decision Makers
 
 Drafted by Claude Code from the GDD; accepted by the user on 2026-12-28 after driving the second setup.
+
+## Amendment, 2026-12-29: Godot and Jolt
+
+The game moved to Godot 4.8, so Jolt now does what this record says Rapier does. Everything else holds: the substeps,
+the tire curve, the couplings and the assists were translated line by line. Recorded drives of the browser car are
+matched within 0.003 m/s on the straight and 1 degree in slides (`godot/tests/drives_test.gd`). The code named below is now in
+`godot/src/vehicle/`. The text below is the original record.
 
 ## Summary
 

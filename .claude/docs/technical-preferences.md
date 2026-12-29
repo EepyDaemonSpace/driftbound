@@ -10,17 +10,17 @@
 
 ## Engine & Language
 
-- **Engine**: Web (Vite 8.3.4)
-- **Language**: TypeScript 7.0.2
-- **Rendering**: PlayCanvas 2.25.0 (WebGPU, WebGL 2 fallback)
-- **Physics**: Rapier 0.21.0 (`@dimforge/rapier3d-compat`) with a custom raycast vehicle
+- **Engine**: Godot 4.8
+- **Language**: GDScript
+- **Rendering**: Forward+
+- **Physics**: Jolt with a custom raycast vehicle
 
 ## Input & Platform
 
 <!-- Written by /setup-engine. Read by /ux-design, /ux-review, /test-setup, /team-ui, and /dev-story -->
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
-- **Target Platforms**: Web, desktop browsers first
+- **Target Platforms**: Windows PC
 - **Input Methods**: Keyboard, Gamepad
 - **Primary Input**: Keyboard
 - **Gamepad Support**: Full
@@ -30,10 +30,10 @@
 ## Naming Conventions
 
 - **Classes**: PascalCase
-- **Variables**: camelCase
-- **Signals/Events**: [TO BE CONFIGURED]
-- **Files**: PascalCase, one class per file (GDD 13.3); data files `[system]_[name].json`
-- **Scenes/Prefabs**: [TO BE CONFIGURED]
+- **Variables**: snake_case
+- **Signals/Events**: snake_case, past tense
+- **Files**: snake_case, one class per file (GDD 13.3)
+- **Scenes/Prefabs**: snake_case
 - **Constants**: SCREAMING_SNAKE
 
 ## Performance Budgets
@@ -45,7 +45,7 @@
 
 ## Testing
 
-- **Framework**: Vitest (unit), Playwright (browser)
+- **Framework**: gdUnit4 6.2.3
 - **Minimum Coverage**: [TO BE CONFIGURED]
 - **Required Tests**: Balance formulas, gameplay systems, networking (if applicable)
 
@@ -57,7 +57,7 @@
 ## Allowed Libraries / Addons
 
 <!-- Add approved third-party dependencies here -->
-- `playcanvas`, `@dimforge/rapier3d-compat`
+- gdUnit4 (tests only, never in a build)
 
 ## Architecture Decisions Log
 

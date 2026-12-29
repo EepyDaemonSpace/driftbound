@@ -27,28 +27,30 @@ framework:
 # precedence order.
 
 engine:
-  name: "Web"
-  version: "8.3.4"
-  language: "TypeScript"
-  rendering: "PlayCanvas 2.25.0 (WebGPU, WebGL 2 fallback)"
-  physics: "Rapier 0.21.0 with a custom raycast vehicle"
+  name: "Godot"
+  version: "4.8"
+  language: "GDScript"
+  rendering: "Forward+"
+  physics: "Jolt with a custom raycast vehicle"
+  code_root: "godot/src"
+  test_root: "godot/tests"
 
 specialists:
-  code: "lead-programmer"
-  shader: "lead-programmer"
-  ui: "lead-programmer"
+  code: "godot-gdscript-specialist"
+  shader: "godot-shader-specialist"
+  ui: "godot-specialist"
   additional: []
 
 naming:
   classes: PascalCase
-  variables: camelCase
+  variables: snake_case
   constants: SCREAMING_SNAKE
-  signals: on_event_name
-  files: PascalCase   # one class per file, as in the GDD's section 13.3; data files are snake_case
+  signals: snake_case   # past tense: setup_changed
+  files: snake_case   # one class per file
   scenes: snake_case
 
 commands:
-  build: "npm run build"
-  test: "npm test"
-  run: "npm run dev"
-  smoke: "npm run smoke"
+  build: "godot --headless --path godot --export-release Windows"
+  test: "godot --headless --fixed-fps 60 --path godot -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode"
+  run: "godot --path godot"
+  smoke: "godot --headless --path godot --quit-after 120"

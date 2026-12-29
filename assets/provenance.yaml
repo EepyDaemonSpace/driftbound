@@ -1,6 +1,6 @@
 # Where each file in assets/ came from, one entry per file, added with it. The field names are the
 # same as a one-shot's provenance record, so a grown game's entries carry over.
-# The game imports its assets in the code, so this file never enters a build.
+# It lies outside the Godot project, so it never enters a build.
 # - path: assets/hit.wav      # relative to the project root
 #   origin: ai                # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
 #   tool: "what made or fetched it: the generator, or the script for code"
@@ -31,31 +31,52 @@
   licence: {id: CC-BY-4.0}
   date: 2026-12-28
   ships: false
-- path: assets/staging/vehicles/vehicle_silvia_s15_drift.glb   # the default car since 2026-12-28
+- path: godot/assets/vehicles/vehicle_silvia_s15_drift.glb   # the car in the game
   origin: licensed
   tool: "Blender 5.3.1, tools/blender/import_silvia_s15_drift.py"
   source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
   licence: {id: CC-BY-4.0}
-  date: 2026-12-28
-  ships: true
-- path: godot/assets/vehicles/vehicle_silvia_s15_drift.glb   # the same car without mesh compression, for the Godot version
-  origin: licensed
-  tool: "Blender 5.3.1, tools/blender/export_godot_glb.py"
-  source: {vendor: "autoNgraphic", product: "Nissan S15 Drift [FREE]", url: "https://sketchfab.com/3d-models/nissan-s15-drift-free-18348c1698f74d9db1497a791bd21a2f"}
-  licence: {id: CC-BY-4.0}
   date: 2026-12-29
-  ships: false
-# CC BY 3.0 asks for a visible credit; the pause screen shows it (src/data/ui_strings.json).
+  ships: true
+# CC BY 3.0 asks for a visible credit; the Credits screen shows it (godot/data/ui_strings.json).
 - path: assets/source/downloaded/tires_squal_loop.wav   # unchanged download
   origin: licensed
   source: {vendor: "audible-edge (Tom Haigh)", product: "Car tire squeal skid loop", url: "https://opengameart.org/content/car-tire-squeal-skid-loop"}
   licence: {id: CC-BY-3.0}
   date: 2026-12-28
   ships: false
-- path: assets/runtime/audio/tire_squeal_loop.wav   # one repeat, at 24 kHz
+- path: godot/assets/audio/tire_squeal_loop.wav   # one repeat, at 24 kHz
   origin: licensed
   tool: "tools/audio/make_tire_loop.py"
   source: {vendor: "audible-edge (Tom Haigh)", product: "Car tire squeal skid loop", url: "https://opengameart.org/content/car-tire-squeal-skid-loop"}
   licence: {id: CC-BY-3.0}
   date: 2026-12-28
+  ships: true
+# Made by this project's own code in the browser version and saved once as files. That code (src/audio/synth.ts,
+# src/rendering/plantShapes.ts, plantPicture.ts, impostors.ts, buildingShapes.ts, trimSheet.ts, groundTextures.ts and
+# surfaceMaps.ts) is in git history up to commit 74fbed8.
+- path: godot/assets/audio/*.wav   # all but the tire squeal
+  origin: code
+  tool: "src/audio/synth.ts at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/plants/plants.glb
+  origin: code
+  tool: "src/rendering/plantShapes.ts at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/buildings/*.glb
+  origin: code
+  tool: "src/rendering/buildingShapes.ts at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/textures/**/*.png
+  origin: code
+  tool: "src/rendering/ at 74fbed8"
+  date: 2026-12-29
+  ships: true
+- path: godot/assets/world/*   # rebuilt by godot/tools/build_map.gd
+  origin: code
+  tool: "godot/tools/build_map.gd"
+  date: 2026-12-29
   ships: true

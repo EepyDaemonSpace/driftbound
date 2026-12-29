@@ -1,11 +1,11 @@
 # Driftbound: Open-World Drifting Sandbox
 ## Game Design Document (GDD)
 
-**Document version:** 1.1 (Final Production Baseline)  
+**Document version:** 1.2 (moved from the browser to Godot, 2026-12-29)  
 **Status:** Final consolidated design baseline; implementation details remain subject to prototype validation  
 **Genre:** 3D driving, drifting, open-world sandbox  
-**Platform:** Desktop web browsers first; mobile browser support is a later compatibility target  
-**Primary technology direction:** PlayCanvas Engine, TypeScript, Vite, Rapier as a physics prototype candidate, Blender, glTF / GLB  
+**Platform:** Windows PC, as a download  
+**Technology:** Godot 4.8, GDScript, Jolt physics, Blender, glTF / GLB  
 **Business model:** Not defined in this GDD; the initial design assumes a self-contained free-play experience without monetization dependencies.
 
 ---
@@ -14,24 +14,24 @@
 
 ## 1.1 High concept
 
-Driftbound is a browser-based, semi-realistic 3D open-world drifting sandbox. Players drive, explore, practice, tune cars, and discover drift opportunities in a compact but carefully designed open environment. The central attraction is expressive, controllable rear-wheel-drive drifting: initiating a slide, managing tire slip, countersteering, linking corners, and improving a car setup.
+Driftbound is a semi-realistic 3D open-world drifting sandbox. Players drive, explore, practice, tune cars, and discover drift opportunities in a compact but carefully designed open environment. The central attraction is expressive, controllable rear-wheel-drive drifting: initiating a slide, managing tire slip, countersteering, linking corners, and improving a car setup.
 
 The game should deliver the freedom and atmosphere of an open-world driving game without attempting to reproduce the scale or production budget of a large commercial racing title. The initial world is a dense, connected sandbox with varied roads, a practice area, scenic routes, and drift zones. It should feel alive and rewarding even when the player is not following a challenge.
 
-The game is designed to run in a browser without a native installation. It should load progressively, scale graphics quality to the user's hardware, and support keyboard and gamepad input. Mobile touch controls may be supported after the desktop driving experience is stable.
+The game is a download for Windows. It should start quickly, scale graphics quality to the player's hardware, and support keyboard and gamepad input.
 
 ## 1.2 Design pillars
 
 1. **Drifting is the main event.** Vehicle handling must be satisfying, readable, and tunable. The player should feel that control inputs, throttle, steering, braking, and setup choices produce understandable outcomes.
 2. **Freedom over forced progression.** Players can explore and practice without being pushed through a rigid sequence of events.
 3. **A compact world with high driving value.** Every road should offer a reason to drive it: corner rhythm, elevation, width, surface, scenery, or a challenge.
-4. **Semi-realistic presentation within browser limits.** Strong art direction, lighting, materials, sound, and effects matter more than expensive effects that compromise frame rate.
-5. **Performance is a feature.** Fast startup, progressive loading, stable simulation, and configurable quality are part of the core product.
+4. **Semi-realistic presentation within a 4 GB graphics card.** Strong art direction, lighting, materials, sound, and effects matter more than expensive effects that compromise frame rate.
+5. **Performance is a feature.** Fast startup, stable simulation, and configurable quality are part of the core product.
 6. **A modular foundation.** Cars, roads, surfaces, events, tuning, and world regions should be data-driven so the game can grow without rewriting core systems.
 
 ## 1.3 Product goals
 
-- Deliver a playable 3D driving sandbox in a modern desktop browser.
+- Deliver a playable 3D driving sandbox on a Windows PC.
 - Make drifting a skill-based activity rather than a scripted animation.
 - Provide a small open environment with connected roads and multiple driving styles.
 - Include at least one fully playable vehicle with meaningful tuning.
@@ -60,7 +60,6 @@ The game is designed to run in a browser without a native installation. It shoul
 
 - Players who enjoy drifting, touge roads, car culture, and vehicle tuning.
 - Players who want a relaxed driving sandbox rather than a strictly competitive racer.
-- Browser-game players who prefer instant access and no installation.
 - Players who enjoy learning vehicle control and improving their driving line.
 - Casual players who want to explore, take photos, and experiment with cars.
 
@@ -319,7 +318,7 @@ The game should not rely on a button that directly forces the car sideways. Hand
 
 ## 6.2 Simulation architecture
 
-Use one authoritative physics backend. Rapier is the preferred prototype candidate, but the implementation should be evaluated against the required vehicle behavior. Do not run two physics engines as competing authorities for the same car.
+Use one authoritative physics backend. Jolt, Godot's own, moves the car's body; our code works out its suspension, tires and drivetrain (ADR-0001). Do not run two physics engines as competing authorities for the same car.
 
 Recommended separation:
 - Physics backend: rigid-body integration, collision queries, chassis.
@@ -328,17 +327,16 @@ Recommended separation:
 - Gameplay: drift state, scoring, challenges.
 - Audio: engine and tire sound parameters derived from vehicle state.
 
-A raycast-wheel vehicle is recommended for the initial implementation because it is relatively efficient and controllable in a browser. It is not a complete simulation of tire deformation or complex suspension geometry.
+A raycast-wheel vehicle is recommended for the initial implementation because it is relatively efficient and controllable. It is not a complete simulation of tire deformation or complex suspension geometry.
 
 ## 6.3 Fixed-step simulation
 
 - Initial physics timestep: 1/60 second.
-- Render at the browser's available refresh rate.
+- Render at the screen's refresh rate, or faster with the setting off.
 - Use an accumulator-based fixed timestep.
 - Interpolate visual transforms between physics states.
 - Cap catch-up steps to avoid a spiral of death after a long frame.
-- Handle tab suspension and resume safely.
-- Do not advance the simulation with a huge timestep after the tab becomes active again.
+- Pause when the window loses focus.
 
 The final physics frequency should be tested. A higher fixed rate may improve handling but increases CPU cost.
 
@@ -634,7 +632,7 @@ All controls must be remappable where feasible.
 
 ## 8.2 Gamepad
 
-Support standard browser Gamepad API mappings:
+Support standard gamepad mappings (Xbox layout):
 - Right trigger: throttle.
 - Left trigger: brake.
 - Left stick: steering.
@@ -713,9 +711,8 @@ Other sounds:
 - Optional distant traffic.
 - Weather ambience in later versions.
 
-## 9.4 Browser audio constraints
+## 9.4 Audio constraints
 
-- Start audio only after user interaction where browser policies require it.
 - Use compressed audio assets and sensible voice limits.
 - Pool or reuse audio sources where possible.
 - Avoid spawning many overlapping tire squeal emitters.
@@ -803,7 +800,7 @@ Implement preset-based conditions before attempting fully dynamic weather. Weath
 - Settings.
 - Controls.
 - Credits.
-- Exit / return to landing screen (browser appropriate).
+- Exit game.
 
 The game should not require account creation to play the initial single-player version.
 
@@ -915,7 +912,7 @@ Local save should include:
 - Discovered landmarks.
 - Player preferences.
 
-Use versioned save schemas and migration functions. Validate loaded data and recover safely from corrupted saves. IndexedDB is preferred for structured local persistence; small preferences may use local storage if appropriate.
+Use versioned save schemas and migration functions. Validate loaded data and recover safely from corrupted saves. Saves are JSON files in Godot's user folder.
 
 ---
 
@@ -923,18 +920,13 @@ Use versioned save schemas and migration functions. Validate loaded data and rec
 
 ## 13.1 Technology stack
 
-Preferred:
-- PlayCanvas Engine: rendering, scene graph, assets, animation, audio, input integration.
-- TypeScript: application and gameplay code.
-- Vite: local development and bundling.
-- Rapier: candidate physics backend for rigid-body and query support.
+- Godot 4.8, Forward+ renderer: drawing, scenes, sound, input, menus.
+- GDScript: all game code.
+- Jolt: rigid bodies, collisions and rays.
+- gdUnit4: tests.
 - Blender: asset creation.
-- glTF / GLB: runtime 3D asset format.
-- KTX2 / Basis: texture compression.
-- Draco or Meshopt: geometry compression.
-- IndexedDB: local save data.
-
-Technology choices should be validated with a small vehicle prototype before committing to a large content pipeline.
+- glTF / GLB: 3D asset format; Godot compresses meshes and textures on import.
+- JSON files: tuning data (`godot/data/`) and saves (Godot's user folder).
 
 ## 13.2 System boundaries
 
@@ -999,164 +991,28 @@ Technology choices should be validated with a small vehicle prototype before com
 - Effects.
 - Notifications.
 
-## 13.3 Suggested source structure
+## 13.3 Source structure
 
 ```text
-src/
-  app/
-    bootstrap.ts
-    Game.ts
-    GameLoop.ts
-    SceneManager.ts
-    EventBus.ts
-
-  core/
-    Config.ts
-    Logger.ts
-    AssetRegistry.ts
-    SaveManager.ts
-
-  rendering/
-    Renderer.ts
-    QualityManager.ts
-    LightingManager.ts
-    LODManager.ts
-    PostProcessing.ts
-
-  physics/
-    PhysicsWorld.ts
-    PhysicsStepper.ts
-    CollisionLayers.ts
-    SurfaceQuery.ts
-    debug/
-
-  vehicle/
-    Vehicle.ts
-    VehicleConfig.ts
-    VehicleController.ts
-    Wheel.ts
-    Suspension.ts
-    TireModel.ts
-    Engine.ts
-    Transmission.ts
-    Differential.ts
-    Steering.ts
-    BrakeSystem.ts
-    VehicleTuning.ts
-    VehicleVisuals.ts
-
-  world/
-    WorldManager.ts
-    ChunkManager.ts
-    ChunkManifest.ts
-    TerrainManager.ts
-    RoadManager.ts
-    SpawnManager.ts
-    SurfaceManager.ts
-    DriftZoneManager.ts
-
-  gameplay/
-    DriftDetector.ts
-    DriftScoring.ts
-    ComboManager.ts
-    ChallengeManager.ts
-    ProgressionManager.ts
-    DiscoveryManager.ts
-
-  input/
-    InputManager.ts
-    KeyboardInput.ts
-    GamepadInput.ts
-    TouchInput.ts
-
-  camera/
-    ChaseCamera.ts
-    CameraCollision.ts
-    CameraEffects.ts
-
-  effects/
-    TireSmoke.ts
-    DustEffects.ts
-    SkidMarkSystem.ts
-    ImpactEffects.ts
-
-  audio/
-    AudioManager.ts
-    EngineAudio.ts
-    TireAudio.ts
-    EnvironmentAudio.ts
-
-  ui/
-    HUD.ts
-    MainMenu.ts
-    PauseMenu.ts
-    GarageUI.ts
-    TuningUI.ts
-    SettingsUI.ts
-
-  data/
-    vehicles/
-    world/
-    challenges/
-    surfaces/
-
-  utils/
-    math/
-    pooling/
-    validation/
-
-tests/
-  unit/
-  physics/
-  vehicle/
-  gameplay/
-  performance/
+godot/
+  data/            tuning values, map, challenges, texts (JSON)
+  assets/          car, buildings, plants, textures, sounds, the built map
+  src/
+    main/          the game scene that joins everything
+    vehicle/       tires, drivetrain, steering, suspension, the car
+    map/           roads, land, places; map/build/ makes the saved map
+    world/         the loaded map, light and graphics levels
+    gameplay/      drift detection, scoring, challenges, lessons, rewards
+    input/ camera/ effects/ audio/ ui/ core/
+  tests/           gdUnit4 tests, and the browser car's recorded behavior
+  tools/           build_map.gd
 ```
 
 ## 13.4 Data-driven content
 
 Vehicle, world chunk, surface, drift zone, and challenge definitions should live in typed data files rather than being embedded in logic.
 
-Example vehicle configuration shape:
-
-```ts
-interface VehicleDefinition {
-  id: string;
-  displayName: string;
-  drivetrain: "RWD" | "FWD" | "AWD";
-  massKg: number;
-  wheelbaseM: number;
-  trackWidthFrontM: number;
-  trackWidthRearM: number;
-  wheelRadiusM: number;
-  engine: {
-    idleRpm: number;
-    redlineRpm: number;
-    torqueCurve: Array<{ rpm: number; torqueNm: number }>;
-  };
-  transmission: {
-    gearRatios: number[];
-    finalDrive: number;
-    reverseRatio: number;
-  };
-  differential: {
-    type: "open" | "clutchLSD" | "locked";
-    accelLock: number;
-    decelLock: number;
-    preload: number;
-  };
-  handling: {
-    maxSteeringAngleDeg: number;
-    steeringRate: number;
-    frontGripScale: number;
-    rearGripScale: number;
-  };
-  assets: {
-    model: string;
-    thumbnail: string;
-  };
-}
-```
+The car is described in `godot/data/vehicle_coupe.json`.
 
 The exact schema should evolve with the implemented controller. Validate data at load time.
 
@@ -1205,14 +1061,13 @@ Keep gameplay scoring tied to stable simulation state and elapsed simulation tim
 
 ---
 
-# 14. Browser Performance and Compatibility
+# 14. Performance and Compatibility
 
 ## 14.1 Performance goals
 
 Initial development targets:
 - Desktop target: 60 FPS on a reasonable mid-range gaming PC at medium settings.
 - Low-end desktop fallback: stable 30 FPS where possible.
-- Mobile browser: later target of stable 30 FPS on selected supported devices.
 - No unbounded memory growth during extended play.
 - No long main-thread stalls during normal chunk transitions.
 - Fast initial playable load, with optional content loaded progressively.
@@ -1230,8 +1085,6 @@ Measure separately:
 - GPU time.
 - Asset decode / upload.
 - Memory usage.
-- Garbage collection.
-- Network transfer.
 
 ## 14.3 Rendering optimization
 
@@ -1269,26 +1122,10 @@ Measure separately:
 - Track GPU texture memory estimates.
 - Test repeated enter/exit and reset flows for leaks.
 
-## 14.6 WebGPU / WebGL strategy
+## 14.6 Rendering strategy
 
-- Detect supported rendering features.
-- Prefer WebGPU when stable and supported.
-- Maintain a WebGL 2 fallback.
-- Do not assume every shader, effect, or extension behaves identically.
-- Test both paths independently.
-- Keep core gameplay independent of rendering backend.
-- Provide a clear compatibility message when the browser cannot run the required features.
-
-## 14.7 PWA considerations
-
-Potential PWA support:
-- Installable app shell.
-- Offline cache for core assets where licensing and storage permit.
-- Versioned cache manifests.
-- Update notification.
-- Local save persistence.
-
-Do not cache the entire open world by default. Browser storage quotas vary and may be cleared by the browser. Provide graceful recovery when cached content is missing.
+- Forward+ on Vulkan or Direct3D 12 is the only renderer. A graphics card without it is not supported.
+- Keep core gameplay independent of the graphics level.
 
 ---
 
@@ -1312,7 +1149,7 @@ Architecture considerations:
 - Rate limits and validation against obviously impossible records.
 - Do not trust client-submitted scores without validation.
 
-A browser multiplayer implementation should not be added until single-player handling, performance, and world streaming are stable.
+Multiplayer should not be added until single-player handling, performance, and world streaming are stable.
 
 ---
 
@@ -1325,13 +1162,12 @@ The roadmap is milestone-based. Dates should be estimated only after the first t
 **Goal:** prove that the selected stack can support the required vehicle experience.
 
 Tasks:
-- Create PlayCanvas + TypeScript + Vite project.
+- Create the project.
 - Render a simple test scene.
 - Load a GLB vehicle.
 - Integrate candidate physics backend.
 - Build a four-wheel raycast prototype.
 - Measure wheel query and physics cost.
-- Test WebGPU and WebGL 2 paths.
 - Test keyboard and gamepad input.
 - Verify that physics remains stable at variable render frame rates.
 
@@ -1339,7 +1175,6 @@ Exit criteria:
 - Vehicle can move and steer.
 - Fixed-step simulation works.
 - Visual interpolation works.
-- Browser compatibility path is understood.
 - No critical architecture blocker remains.
 
 ## Phase 1 — Driving prototype
@@ -1464,9 +1299,7 @@ Tasks:
 - Optimize texture memory.
 - Improve chunk loading.
 - Test long sessions.
-- Test tab suspend / resume.
-- Test WebGPU and WebGL 2.
-- Test supported desktop browsers.
+- Test pausing and resuming, and switching to another window.
 - Fix memory leaks and crash conditions.
 
 Exit criteria:
@@ -1484,14 +1317,14 @@ Tasks:
 - Add credits and asset attribution.
 - Verify licenses.
 - Add analytics only if privacy policy and consent requirements are addressed.
-- Test deployment and cache updates.
+- Test the Windows build on a clean machine.
 - Run final regression suite.
 
 Exit criteria:
 - A new player can load, drive, drift, explore, tune, save, and return.
 - Critical bugs are resolved.
 - All shipped assets have verified usage rights.
-- Browser support is documented.
+- System requirements are documented.
 
 ---
 
@@ -1538,21 +1371,15 @@ Record:
 
 Use debug overlays to diagnose handling instead of tuning only by intuition.
 
-## 17.3 Browser tests
+## 17.3 Machine tests
 
 Test:
-- Chrome / Chromium.
-- Firefox.
-- Edge.
-- WebGPU available and unavailable.
-- WebGL 2 fallback.
-- Different screen resolutions.
+- Different screen resolutions, full screen and windowed.
 - High and low refresh rates.
 - Controller connected before launch.
 - Controller connected after launch.
-- Tab hidden and restored.
-- Network interruption during chunk loading.
-- Storage unavailable or cleared.
+- Switching to another window and back.
+- A save file that is missing or damaged.
 
 ## 17.4 Playtest questions
 
@@ -1575,11 +1402,10 @@ Test:
 |---|---|---|
 | Vehicle physics feels arcade-like | Critical | Prototype handling before content expansion |
 | Vehicle physics becomes unstable | Critical | Fixed timestep, debug tools, controlled force model |
-| Browser GPU limits | High | Quality scaling, LOD, compressed assets |
-| Large asset downloads | High | Progressive loading and chunk manifests |
+| Limits of a 4 GB graphics card | High | Quality scaling, LOD, compressed assets |
+| Large download | Medium | Compressed assets |
 | World streaming hitches | High | Preload based on direction and speed |
 | Tire model consumes too much CPU | Medium | Profile and simplify hot paths |
-| Inconsistent browser APIs | High | Feature detection and fallback paths |
 | Poor gamepad support | Medium | Standard mapping and remapping |
 | Scope grows too quickly | Critical | Milestone exit criteria and strict MVP |
 | Asset licensing problems | High | Maintain asset provenance and license records |
@@ -1591,7 +1417,7 @@ Test:
 # 19. MVP Feature Scope
 
 ## Must have
-- Browser-based 3D game.
+- 3D game for Windows PC.
 - One playable RWD car.
 - Keyboard controls.
 - Basic gamepad support.
@@ -1648,7 +1474,7 @@ Test:
 
 The initial release is considered complete only when:
 
-1. A player can open the game in a supported browser without installing a native application.
+1. A player can download the game and start it on Windows without installing anything else.
 2. The game loads into a playable state with clear loading and error handling.
 3. The player can control a vehicle using keyboard and gamepad.
 4. The vehicle has stable, fixed-step physics.
@@ -1662,7 +1488,7 @@ The initial release is considered complete only when:
 12. Graphics settings scale the game to different hardware.
 13. Settings and records persist locally.
 14. Reset, pause, and recovery work reliably.
-15. The game has been tested on the declared browser and hardware matrix.
+15. The game has been tested on the declared hardware.
 16. All shipped assets have documented licenses and attribution requirements.
 
 ---
@@ -1691,18 +1517,14 @@ Do not reverse this order. A large map cannot compensate for poor handling.
 The following tasks are the recommended first development sprint sequence.
 
 ## Sprint A — Project bootstrap
-- [ ] Initialize TypeScript and Vite.
-- [ ] Install and initialize PlayCanvas.
+- [ ] Create the Godot project.
 - [ ] Create the application bootstrap.
 - [ ] Create a basic scene and camera.
 - [ ] Add a ground plane and directional light.
 - [ ] Add asset loading for one GLB.
 - [ ] Add a basic loading screen.
-- [ ] Verify WebGL 2 rendering.
-- [ ] Investigate WebGPU support.
 
 ## Sprint B — Physics spike
-- [ ] Integrate Rapier.
 - [ ] Create physics world and fixed-step accumulator.
 - [ ] Create chassis rigid body.
 - [ ] Implement four wheel raycasts.
@@ -1773,13 +1595,12 @@ The following decisions should be resolved during prototyping rather than assume
 - Whether the initial car uses a simplified or more detailed tire model.
 - Final world theme and fictional region identity.
 - Final map dimensions and chunk size.
-- Final baseline browser and hardware matrix.
+- Final baseline hardware.
 - Whether manual transmission is the default.
 - Whether drift scoring includes clipping points in the first release.
 - Whether the player can freely change time of day.
 - Whether the first release includes more than one car.
 - Whether the game will eventually include online leaderboards.
-- Whether mobile browser support is a release requirement or a later port.
 
 ---
 
@@ -1790,7 +1611,7 @@ This section consolidates the decisions made after the initial GDD draft. These 
 ## 25A.1 Product identity
 
 - Working title: **Driftbound**.
-- Format: browser-based 3D driving game; desktop browser is the first-class target.
+- Format: 3D driving game for Windows PC, as a download.
 - Core identity: open-environment drifting sandbox, not a conventional race-campaign game.
 - Visual target: semi-realistic presentation with deliberate optimization rather than unrestricted photorealism.
 - The first playable product is a compact connected sandbox. It must feel open through route choice and free driving, not through a huge empty map.
@@ -1800,19 +1621,15 @@ This section consolidates the decisions made after the initial GDD draft. These 
 
 | Area | Production direction | Validation requirement |
 |---|---|---|
-| Game engine | PlayCanvas Engine | Confirm required rendering, asset and physics integration in the prototype |
-| Language | TypeScript | Strict typing for core gameplay and data definitions |
-| Build tooling | Vite | Confirm development and production builds |
-| Physics | Rapier is the first candidate | Prove raycast wheel, suspension and custom tire-force behavior before locking it in |
-| 3D authoring | Blender | Establish reusable vehicle, road and environment workflows |
-| Runtime 3D format | GLB / glTF | Validate materials, animation, pivots and compression in PlayCanvas |
-| Texture delivery | KTX2 / Basis where supported | Measure visual quality, decode time and GPU memory |
-| Geometry compression | Meshopt or Draco where appropriate | Select based on actual loading and runtime results |
-| Save data | IndexedDB | Versioned schema, validation and recovery |
-| Rendering | WebGPU where supported; WebGL 2 fallback | Test both paths independently |
-| Physics update | Fixed-step simulation, initially 60 Hz | Profile stability and CPU cost; rendering remains independent |
+| Game engine | Godot 4.8, Forward+ | 60 FPS at 1080p on the baseline machine |
+| Language | GDScript | Typed throughout |
+| Physics | Jolt, with our own suspension, tires and drivetrain | Matches the recorded behavior in `godot/tests/reference/` |
+| 3D authoring | Blender | Reusable vehicle, road and environment workflows |
+| Runtime 3D format | GLB / glTF | Check materials and pivots in Godot |
+| Save data | JSON file in Godot's user folder | Versioned, validated, with recovery |
+| Physics update | Fixed steps, 60 Hz | Rendering stays independent |
 
-Do not treat Rapier as a guaranteed final vehicle solution until the vehicle prototype passes the handling tests. A raycast vehicle controller may need a custom tire-force and drivetrain layer. Keep one authoritative physics backend for the player vehicle.
+The first version ran in the browser on PlayCanvas and Rapier; it was replaced on 2026-12-29 (`docs/godot-migration.md`).
 
 ## 25A.3 Development hardware baseline
 
@@ -1822,7 +1639,7 @@ The initial development and performance test machine is:
 - Memory: 16 GB RAM.
 - OS: Windows 11.
 
-This is a practical development baseline, not a promise that every browser or device with similar specifications will perform identically. The game must still include scalable settings and be profiled in actual browsers.
+This is a practical development baseline, not a promise that every PC with similar parts will perform identically. The game must still include scalable settings.
 
 Blender authoring should be divided into manageable asset files and collections. Do not require the entire game world to be open in Blender at once. Use Eevee or solid viewport shading for routine iteration; reserve expensive Cycles renders for selected presentation work. Large texture sets, dense vegetation and high-poly vehicle interiors should be managed carefully on a 4 GB VRAM GPU.
 
@@ -1858,7 +1675,7 @@ Blender is the primary authoring application for Driftbound's original 3D assets
 - Collision proxy creation and LOD preparation.
 - Export of runtime assets as GLB / glTF.
 
-Blender does not replace PlayCanvas. Blender creates and prepares assets; PlayCanvas loads, renders and integrates them into gameplay.
+Blender creates and prepares assets; Godot loads, renders and integrates them into gameplay.
 
 ## 26.2 Asset categories and authoring rules
 
@@ -1887,10 +1704,10 @@ Environment assets should use reusable material sets and sensible pivots. Repeat
 - Prefer physically based materials with restrained material complexity.
 - Reuse texture atlases or shared material sets when they reduce draw calls and memory without making the environment visibly repetitive.
 - Use texture resolution appropriate to asset size and camera distance.
-- Use KTX2 / Basis delivery where the target browser and PlayCanvas pipeline support it.
+- Let Godot compress textures for the graphics card on import.
 - Avoid unnecessary 4K textures on small props.
 - Keep transparent materials limited because they can increase overdraw and sorting cost.
-- Test exported materials in PlayCanvas; Blender viewport appearance is not a guarantee of identical runtime appearance.
+- Test exported materials in Godot; Blender viewport appearance is not a guarantee of identical runtime appearance.
 
 ## 26.3 LOD and optimization policy
 
@@ -1912,7 +1729,7 @@ Use stable, descriptive names. Suggested conventions:
 - `COL_<assetName>` for collision proxies
 - `LOD0`, `LOD1`, `LOD2` suffixes or collections for detail levels
 
-Use meters as the authoring unit and apply transforms before export unless a documented animation or rigging requirement needs otherwise. Set a consistent forward axis and origin convention for vehicles. Export a test GLB early and verify scale, orientation, pivots, normals, materials and animation in PlayCanvas before producing large asset batches.
+Use meters as the authoring unit and apply transforms before export unless a documented animation or rigging requirement needs otherwise. Set a consistent forward axis and origin convention for vehicles. Export a test GLB early and verify scale, orientation, pivots, normals, materials and animation in Godot before producing large asset batches.
 
 Keep editable `.blend` source files. Runtime exports should be generated into a separate build/export directory so source files are never overwritten by optimization steps.
 
@@ -1950,7 +1767,7 @@ An asset is ready for integration only when:
 4. UVs and textures work in the target runtime.
 5. It has an appropriate LOD or distance strategy when needed.
 6. Collision is separate and simplified where appropriate.
-7. Its GLB export loads correctly in PlayCanvas.
+7. Its GLB export loads correctly in Godot.
 8. Its download size and GPU cost are reasonable for its importance.
 9. Its license and provenance are recorded.
 10. It has been visually checked in the actual game, not only in Blender.
@@ -1973,7 +1790,7 @@ The preferred integration pattern is:
 5. Claude inspects available scene information and renders or captures a preview.
 6. Claude revises the script or asset based on observed issues.
 7. The asset is exported to a staging directory.
-8. The developer reviews the result in Blender and PlayCanvas before it is promoted to the runtime asset directory.
+8. The developer reviews the result in Blender and Godot before it is promoted to the runtime asset directory.
 
 The exact MCP server or connector is an implementation dependency and must be verified at setup time. Do not hardcode assumptions about a particular community MCP package, command name or API without checking its current documentation and compatibility.
 
@@ -2035,7 +1852,7 @@ A lightweight role model is sufficient; agents should be invoked only when their
 - **Asset planner:** translates GDD requirements into asset briefs and dependencies.
 - **Blender artist agent:** writes and executes modeling, material, organization and export scripts.
 - **Technical artist / optimizer:** checks scale, topology, LOD, texture and runtime budgets.
-- **Game integration agent:** imports assets into PlayCanvas and checks materials, pivots and scene behavior.
+- **Game integration agent:** imports assets into Godot and checks materials, pivots and scene behavior.
 - **QA reviewer:** checks visual defects, missing files, broken references and performance regressions.
 
 Avoid having multiple agents edit the same `.blend` file or the same export manifest concurrently. Use sequential ownership or separate asset files.
@@ -2046,7 +1863,7 @@ Avoid having multiple agents edit the same `.blend` file or the same export mani
 
 ## 28.1 Budget philosophy
 
-Budgets are guardrails for early production, not universal engine limits. Measure real browser behavior and revise budgets when evidence supports it. The 4 GB VRAM development baseline makes texture size, material count, overdraw and large scene residency especially important.
+Budgets are guardrails for early production, not universal engine limits. Measure the real game and revise budgets when evidence supports it. The 4 GB VRAM development baseline makes texture size, material count, overdraw and large scene residency especially important.
 
 ## 28.2 Required measurements
 
@@ -2070,10 +1887,10 @@ For each representative scene and asset group, record:
 - Avoid large numbers of unique materials.
 - Bound smoke, dust and skid-mark buffers.
 - Avoid high-resolution textures where the player cannot perceive the difference.
-- Test the game with the same browser settings and quality presets used by target players.
+- Test the game with the quality presets players use.
 - Maintain a low-quality mode that reduces resolution scale, shadow distance, effects and vegetation density.
 
-## 28.4 Browser quality tiers
+## 28.4 Quality tiers
 
 The game should expose at least Low, Medium and High presets. Presets should map to actual measurable settings rather than merely changing a label.
 
@@ -2081,15 +1898,13 @@ The game should expose at least Low, Medium and High presets. Presets should map
 - **Medium:** balanced render scale, moderate shadows and effects, normal environment density.
 - **High:** higher render scale, better shadows and effects, increased visible detail where hardware permits.
 
-Feature detection and runtime profiling should determine available rendering paths. Do not assume WebGPU is available or stable on every supported browser. WebGL 2 remains the required fallback path for the intended desktop browser support matrix.
-
 ---
 
 # 29. Final Implementation Order and Release Gate
 
 The production order is binding unless a prototype reveals a technical blocker:
 
-1. Project bootstrap and browser rendering.
+1. Project bootstrap and rendering.
 2. Physics spike and a controllable four-wheel vehicle.
 3. Tire behavior, drift initiation, countersteer and recovery.
 4. Camera, controls and vehicle telemetry.
@@ -2100,7 +1915,7 @@ The production order is binding unless a prototype reveals a technical blocker:
 9. Audio, smoke, skid marks and readable HUD.
 10. Tuning, records, local saving and challenge flow.
 11. World chunking and the remaining initial regions.
-12. Browser profiling, optimization, regression testing and release preparation.
+12. Profiling, optimization, regression testing and release preparation.
 
 Do not spend substantial time building a large environment or generating a large vehicle roster before the vehicle handling prototype is accepted.
 
@@ -2114,15 +1929,15 @@ The vehicle prototype must demonstrate:
 - Drift initiation through more than one input technique.
 - Recovery from moderate slides without hidden automatic correction.
 - Repeatable behavior across tested render frame rates.
-- A measurable CPU cost compatible with the browser target.
+- A measurable CPU cost that leaves room for 60 FPS.
 
 ## 29.2 Vertical-slice acceptance gate
 
-The vertical slice must include one finished car, one polished route segment, a practice area, a functional drift score loop, camera and controls, basic audio and effects, a garage entry point, and at least Low / Medium / High graphics settings. It must be playable in the target desktop browser and show the intended art direction without relying on unbounded effects or oversized assets.
+The vertical slice must include one finished car, one polished route segment, a practice area, a functional drift score loop, camera and controls, basic audio and effects, a garage entry point, and at least Low / Medium / High graphics settings. It must be playable on the baseline machine and show the intended art direction without relying on unbounded effects or oversized assets.
 
 ## 29.3 Release gate
 
-The first release is ready only when the Definition of Done in Section 20 is met, shipped asset licenses are recorded, save data survives normal reloads, and performance has been measured on the declared browser / hardware matrix.
+The first release is ready only when the Definition of Done in Section 20 is met, shipped asset licenses are recorded, save data survives normal reloads, and performance has been measured on the declared hardware.
 
 ---
 

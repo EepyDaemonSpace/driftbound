@@ -1,7 +1,6 @@
 # Driftbound
 
-A small open world made for drifting, played in the browser. One rear-wheel-drive
-car, a set of mountain, forest and valley roads, and nothing you have to do:
+A small open world made for drifting, for Windows. One rear-wheel-drive car, a set of mountain, forest and valley roads, and nothing you have to do:
 practise, explore, tune the car, or chase medals.
 
 ![The car sliding across the tarmac in a cloud of tire smoke](docs/images/drift.jpg)
@@ -19,35 +18,36 @@ practise, explore, tune the car, or chase medals.
 - **A garage** with 22 tuning settings, four ready-made setups, 20 slots for
   your own, and paint and wheel colors, some of them unlocked by playing.
 - **Keyboard and gamepad**, both with keys you can change, automatic or manual
-  gears, and four camera views.
-- **Low, Medium and High graphics.** High adds longer shadows and view
-  distance, better clouds and denser smoke.
+  gears, and five camera views, one of them from the driver's seat.
+- **Low, Medium and High graphics.** High adds bounced light, reflections,
+  longer shadows and denser smoke.
 
 ![The car's garage, with its sign and tool wall](docs/images/garage.jpg)
 
 ## Play it
 
-You need [Node.js](https://nodejs.org) 22.12 or newer (22, 24 or 26 and up)
-and a current desktop browser with WebGPU or WebGL 2.
+There is no ready-made download yet. You need [Godot 4.8](https://godotengine.org),
+the standard build, and a graphics card with Vulkan or Direct3D 12.
 
-```sh
-npm install
-npm run dev
-```
+1. Open `godot/project.godot` in Godot. The first time, it takes a while to
+   prepare the car and textures.
+2. Press F5.
 
-Open the address it prints. The game takes several seconds to load.
-
-For a copy that needs no server, run `npm run build:single` and open
-`dist-single/index.html` with a double-click.
-
-Progress, settings and setups are saved in your browser, on your computer only.
+Progress, settings and setups are saved on your computer only, in
+`%APPDATA%\Godot\app_userdata\Driftbound`.
 
 ### If it runs slowly
 
-On a laptop with two graphics chips, the browser may be using the slow one. The
-game shows which chip it runs on under Settings, Graphics. On Windows, open
-Settings > System > Display > Graphics, add your browser, choose
-**High performance**, then restart the browser. Otherwise, pick a lower Quality.
+Pick a lower Quality or Resolution scale under Settings, Graphics. On a laptop
+with two graphics chips, open Windows Settings > System > Display > Graphics and
+set the game to **High performance**. Speed on an RTX 3050 Ti laptop at
+1920 × 1080, measured on 2026-12-29:
+
+| Quality | Frames a second | Video memory |
+|---|---|---|
+| High | 71 to 82 | 1.0 GB |
+| Medium | 93 to 110 | 0.5 GB |
+| Low | 150 to 168 | 0.4 GB |
 
 ## Controls
 
@@ -79,32 +79,35 @@ Straighten up without hitting anything to bank the points.
 
 ## Working on it
 
-Built with TypeScript, [PlayCanvas](https://playcanvas.com) for drawing,
-[Rapier](https://rapier.rs) for physics and [Vite](https://vite.dev).
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Runs the game and reloads it as you edit |
-| `npm run build` | Checks types and builds the game into `dist/` |
-| `npm run build:single` | Builds one HTML file into `dist-single/` |
-| `npm run test:unit` | Runs the unit tests |
-| `npm run test:e2e` | Builds the single file and tests it in a real browser |
-| `npm test` | Runs both |
-
-The browser tests use an installed Chrome, Edge or Chromium.
+Built with [Godot](https://godotengine.org) 4.8 and GDScript, with Jolt for
+physics and [gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4) for tests.
 
 | Folder | What's there |
 |---|---|
-| `src/data/` | Every tuning value: car, map, challenges, sounds, text |
-| `src/vehicle/`, `src/physics/` | Tires, drivetrain, steering, suspension, ground |
-| `src/rendering/`, `src/effects/` | Roads, buildings, trees, sky, smoke, skid marks |
-| `src/gameplay/`, `src/ui/` | Scoring, challenges, menus, on-screen display |
-| `assets/` | The car model and tire sound, with where each came from |
-| `tests/` | Unit and browser tests |
+| `godot/data/` | Every tuning value: car, map, challenges, sounds, text |
+| `godot/src/` | The game's code, one folder for each part |
+| `godot/assets/` | The car, buildings, plants, textures, sounds and the built map |
+| `godot/tests/` | The tests |
+| `assets/source/`, `tools/` | Blender and downloaded sources, and the scripts that turn them into game files |
+
+From this folder, with `godot` standing for the Godot program, run the tests with:
+
+```sh
+godot --headless --path godot --import
+godot --headless --fixed-fps 60 --path godot -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
+```
+
+After changing `world_sandbox.json` or `scenery.json`, rebuild the map. It must
+have a window, so not with `--headless`:
+
+```sh
+godot --path godot -s res://tools/build_map.gd
+```
 
 The design is in [design/driftbound-gdd.md](design/driftbound-gdd.md), and the
 handling choices in
 [docs/architecture/adr-0001-vehicle-physics.md](docs/architecture/adr-0001-vehicle-physics.md).
+An earlier version ran in the browser; it is in the git history up to `74fbed8`.
 
 ## Credits
 
