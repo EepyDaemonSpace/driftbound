@@ -53,6 +53,9 @@ var _turn := Callable()
 var _tab := ""
 ## Fills the details again for the row in focus.
 var _tell := Callable()
+## Sets the changed tuning row in focus back, and the part of the bottom line that says so.
+var _undo := Callable()
+var _undo_foot: Control
 ## The row that led to the open screen, for the way back.
 var _came := ""
 ## Whether a gamepad was used last, so its buttons are the ones to name.
@@ -202,6 +205,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		sounded.emit("press")
 		back()
+	elif visible and _undo.is_valid() and event.is_pressed() and not event.is_echo() \
+			and ((event is InputEventKey and event.physical_keycode == KEY_R) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_Y)):
+		get_viewport().set_input_as_handled()
+		sounded.emit("press")
+		_undo.call()
 	elif visible and _turn.is_valid() and event.is_pressed() and not event.is_echo():
 		var step := 0
 		if event is InputEventKey:
@@ -241,6 +249,7 @@ func _redraw(fresh := false, row := "") -> void:
 	_drawing = true
 	_scroll = null
 	_turn = Callable()
+	_undo = Callable()
 	_tab = ""
 	_details.visible = false
 	for old in _column.get_children():
@@ -302,6 +311,15 @@ func _draw_foot() -> void:
 		part.call([PlayerInput.PAD_NAMES[JOY_BUTTON_B] if _pad else "Esc"], b)
 		if held:
 			b.grab_focus()
+	_undo_foot = null
+	if screen == "garage" and _part == "tuning" and not _asked:
+		_undo_foot = HBoxContainer.new()
+		_undo_foot.visible = _undo.is_valid()
+		var cap := Look.cap(PlayerInput.PAD_NAMES[JOY_BUTTON_Y] if _pad else PlayerInput.key_name("R"))
+		cap.size_flags_vertical = SIZE_SHRINK_CENTER
+		_undo_foot.add_child(cap)
+		_undo_foot.add_child(Look.label(_t.undo, 26))
+		_foot.add_child(_undo_foot)
 
 
 func _draw_main() -> void:
@@ -535,13 +553,21 @@ func _draw_tuning() -> void:
 		b.add_theme_font_size_override("font_size", 20)
 		b.custom_minimum_size.y = 44.0
 		groups.add_child(b)
+	# A dot on every group with a change in it.
+	var mark := func() -> void:
+		for g: int in data.groups.size():
+			var differs: bool = data.knobs.any(func(k: Dictionary) -> bool: return k.group == g and not is_equal_approx(_save.setup[k.id], k.default))
+			(groups.get_child(g) as Button).text = data.groups[g] + (" ●" if differs else "")
+	mark.call()
 	_column.add_child(groups)
 	var list := _list()
 	for k: Dictionary in data.knobs:
 		if k.group == _group:
 			var what := _range(k, _save.setup[k.id], func(v: float) -> void:
 				_save.setup[k.id] = v
-				setup_changed.emit())
+				setup_changed.emit()
+				mark.call())
+			_undoable(what, k.default)
 			list.add_child(_row(k.name, what))
 			_explain(what, k.name, k.hint, shown(k.default, k.get("unit", ""), k.step))
 	list.add_child(_hint(_t.tuning_hint))
@@ -780,16 +806,55 @@ func _range(s: Dictionary, now: float, put: Callable) -> Control:
 	slide.size_flags_vertical = SIZE_SHRINK_CENTER
 	slide.custom_minimum_size = Vector2(200, 32)
 	slide.set_meta("id", s.id)
+	slide.draw.connect(func() -> void: # Godot draws no focus on a slider by itself
+		if slide.has_focus():
+			slide.draw_style_box(slide.get_theme_stylebox("focus"), Rect2(Vector2.ZERO, slide.size)))
 	says.custom_minimum_size.x = 105.0
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	says.text = shown(now, s.get("unit", ""), s.step)
 	slide.value_changed.connect(func(v: float) -> void:
 		says.text = shown(v, s.get("unit", ""), s.step)
-		put.call(snappedf(v, 0.0001)))
+		# Exactly the standard value, so a setup slid back to it equals the ready-made one.
+		put.call(float(s.default) if is_equal_approx(v, s.default) else snappedf(v, 0.0001)))
 	_listen(slide)
 	line.add_child(slide)
 	line.add_child(says)
 	return line
+
+
+## Marks the standard value on a slider line from _range(). While another is set, its number is amber and Undo shows.
+func _undoable(line: Control, usual: float) -> void:
+	var slide: HSlider = line.get_child(0)
+	var says: Label = line.get_child(1)
+	slide.custom_minimum_size.x = 160.0
+	slide.draw.connect(func() -> void:
+		var knob := slide.get_theme_icon("grabber").get_width()
+		var at := knob / 2.0 + (usual - slide.min_value) / (slide.max_value - slide.min_value) * (slide.size.x - knob)
+		for side: float in [-1.0, 1.0]:
+			slide.draw_line(Vector2(at, slide.size.y / 2.0 + side * 7.0), Vector2(at, slide.size.y / 2.0 + side * 15.0), Look.CREAM, 3.0))
+	var back_to := func() -> void:
+		slide.value = usual
+		slide.grab_focus()
+	var undo := _button(_t.undo, back_to, "undo." + slide.get_meta("id"))
+	undo.focus_mode = FOCUS_NONE # left and right move the slider; without a mouse, a button at the bottom does this
+	undo.add_theme_font_size_override("font_size", 20)
+	line.add_child(undo)
+	var show_it := func() -> void:
+		var differs := not is_equal_approx(slide.value, usual)
+		says.add_theme_color_override("font_color", Look.AMBER if differs else Look.CREAM)
+		undo.disabled = not differs
+		undo.modulate.a = float(differs) # keeps its room, so the slider does not jump
+		if slide.has_focus():
+			_offer(back_to if differs else Callable())
+	slide.value_changed.connect(func(_v: float) -> void: show_it.call())
+	slide.focus_entered.connect(show_it)
+	show_it.call()
+
+
+func _offer(undo: Callable) -> void:
+	_undo = undo
+	if _undo_foot:
+		_undo_foot.visible = undo.is_valid()
 
 
 func _row(words: String, what: Control) -> Control:
@@ -843,6 +908,7 @@ func _list() -> VBoxContainer:
 func _listen(c: Control) -> void:
 	c.focus_entered.connect(func() -> void:
 		_details.visible = false # whoever has some shows them next
+		_offer(Callable())
 		if not _drawing:
 			sounded.emit("move"))
 	c.mouse_entered.connect(func() -> void:

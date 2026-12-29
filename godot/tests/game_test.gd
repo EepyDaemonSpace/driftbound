@@ -314,6 +314,56 @@ func test_tuning_shows_every_setting_one_group_at_a_time_without_scrolling() -> 
 	menu.open("main")
 
 
+func test_a_changed_tuning_row_is_marked_and_set_back_alone() -> void:
+	var menu := _game.menu
+	var before: Dictionary = menu._save.setup
+	for k: Dictionary in Setup.data().knobs:
+		var steps: float = (k.default - k.min) / k.step
+		assert_float(steps).override_failure_message("%s cannot be slid to its standard value" % k.id).is_equal_approx(roundf(steps), 0.001)
+	menu._save.setup = Setup.read()
+	menu._part = "tuning"
+	menu.open("garage")
+	await _steps(2)
+	var find := func(id: String) -> Control:
+		return menu._column.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.get_meta("id", "") == id)[0]
+	var grip: HSlider = find.call("front_grip")
+	var rear: HSlider = find.call("rear_grip")
+	grip.grab_focus()
+	assert_bool(menu._undo_foot.visible).is_false()
+	await _tap("Right")
+	rear.grab_focus()
+	await _tap("Right")
+	assert_str((find.call("group.0") as Button).text).ends_with("●")
+	assert_str((find.call("group.1") as Button).text).not_contains("●")
+	assert_bool(menu._undo_foot.visible).is_true()
+	await get_tree().process_frame
+	assert_float(menu._undo_foot.get_global_rect().end.x).is_less(menu._side() + Menu.WIDTH)
+	await _tap("R")
+	assert_float(menu._save.setup.rear_grip).is_equal(1.0)
+	assert_float(menu._save.setup.front_grip).is_equal_approx(1.01, 0.0001)
+	assert_bool(menu._undo_foot.visible).is_false()
+	var undo: Button = find.call("undo.front_grip")
+	assert_bool(undo.disabled).is_false()
+	undo.pressed.emit()
+	assert_bool(undo.disabled).is_true()
+	assert_dict(menu._save.setup).is_equal(Setup.read())
+	assert_bool(menu._kept()).is_true()
+	assert_str((find.call("group.0") as Button).text).not_contains("●")
+	# Every value can be undone to exactly the standard one.
+	for g: int in Setup.data().groups.size():
+		menu._group = g
+		menu._redraw(true)
+		for s: HSlider in menu._scroll.find_children("*", "HSlider", true, false):
+			s.value = s.max_value
+			(find.call("undo." + s.get_meta("id")) as Button).pressed.emit()
+	assert_dict(menu._save.setup).is_equal(Setup.read())
+	menu._save.setup = before
+	menu._group = 0
+	menu._part = "setups"
+	_game._apply_setup()
+	menu.open("main")
+
+
 ## The whole car stands beside the menu wherever the slow swing of the camera has come to.
 func test_the_car_on_show_is_never_covered_or_cut_off() -> void:
 	var menu := _game.menu
