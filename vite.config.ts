@@ -24,5 +24,6 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    testTimeout: 30_000, // the simulated drives take 6 to 7 s each, over the default 5 s
   },
 }));
