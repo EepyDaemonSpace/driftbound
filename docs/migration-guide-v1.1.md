@@ -131,5 +131,5 @@ remove or back up the other, then re-run `--dry-run`.
    run `--finalize` — there's no rush.
 
 For the new settings that didn't exist in v1.0 (`modes.rigor` above all),
-see the [Configuration section of the README](../README.md#configuration)
+see the [Configuration section of the README](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/main/README.md#configuration)
 and the full spec in `.claude/docs/effects-map.md`.
