@@ -69,6 +69,13 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 	add_child(_help)
 	_help.add_theme_stylebox_override("panel", Look.panel())
 	input.device_changed.connect(apply)
+	# From the edge each stands at.
+	for part: Array in [[_card, Vector2(-32, 0)], [_help, Vector2(-32, 0)], [_volume.get_parent(), Vector2(32, 0)],
+			[_found.get_parent(), Vector2(0, -24)], [_lesson.get_parent(), Vector2(0, 24)]]:
+		var what: Control = part[0]
+		what.visibility_changed.connect(func() -> void:
+			if what.is_visible_in_tree():
+				Look.enter(what, part[1], _own.motion))
 	for node: Node in find_children("*", "Control", true, false):
 		(node as Control).mouse_filter = MOUSE_FILTER_IGNORE
 
@@ -85,6 +92,7 @@ func apply() -> void:
 	_dash.solid = solid
 	_meter.solid = solid
 	_card.solid = solid
+	_meter.moves = _own.motion
 	for old in _help.get_children():
 		old.free()
 	_help.add_child(key_list(_text, _input))

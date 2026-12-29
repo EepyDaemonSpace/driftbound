@@ -71,6 +71,8 @@ var _scroll: ScrollContainer
 ## The question that covers the open screen, or empty: { words, does, row, top }.
 var _asked := {}
 var _drawing := false
+## What the last drawing showed: the screen, and whether a question covered it.
+var _drawn := []
 
 
 func _init(save: Dictionary, input: PlayerInput, drive: Drive, landmarks: Array) -> void:
@@ -150,6 +152,9 @@ func open(to: String, row := "") -> void:
 		_home = to
 	_asked = {}
 	screen = to
+	if not visible:
+		_drawn = []
+		Look.enter(_back_panel, Vector2(-80, 0), _save.settings.motion)
 	visible = true
 	_keys.cancel_catch()
 	if to in ["main", "garage"]:
@@ -313,6 +318,18 @@ func _redraw(fresh := false, row := "") -> void:
 	if _scroll and not fresh:
 		_scroll.set_deferred("scroll_vertical", top)
 	_drawing = false
+	if fresh:
+		_come_in()
+
+
+## The new rows slide in, and the details with them. On another tab of the same screen, title and tabs stay put.
+func _come_in() -> void:
+	var now := [screen, _asked.is_empty()]
+	var kept := 2 if now == _drawn and _turn.is_valid() else 0
+	_drawn = now
+	for c: Control in _column.get_children().slice(kept):
+		Look.enter(c, Vector2(-32, 0), _save.settings.motion)
+	Look.enter(_details, Vector2(32, 0), _save.settings.motion)
 
 
 ## Says what the buttons do, by their names on whatever was used last.

@@ -25,6 +25,8 @@ const TIERS := { "": Color("9aa4af"), "bronze": Color("cd8a52"), "silver": Color
 ## sits, both as shares of the picture's half width.
 const SHAPES := { "bronze": Vector3(3, 0.98, 0.18), "silver": Vector3(4, 0.88, 0.0), "gold": Vector3(5, 0.88, 0.05), "elite": Vector3(6, 0.88, 0.0) }
 const ROUND := 4
+## How long panels and rows take to come in, s.
+const MOTION_S := 0.15
 ## How far slanted panels and numbers lean.
 const LEAN := 0.16
 
@@ -87,6 +89,22 @@ static func words(on: CanvasItem, text: String, at: Vector2, letters: int, color
 
 static func width(text: String, letters: int, weight := 400, lean := false) -> float:
 	return (leaning(weight) if lean else font(weight)).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+
+
+## Lets something fade and slide into its place, or puts it there at once. Only the picture moves: its layout, the
+## focus and the mouse work from the first moment.
+static func enter(what: Control, from: Vector2, moves: bool) -> void:
+	if what.has_meta("enter"):
+		(what.get_meta("enter") as Tween).kill()
+	what.offset_transform_enabled = moves
+	what.offset_transform_position = from if moves else Vector2.ZERO
+	what.modulate.a = 0.0 if moves else 1.0
+	if not moves:
+		return
+	var t := what.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(what, "offset_transform_position", Vector2.ZERO, MOTION_S)
+	t.tween_property(what, "modulate:a", 1.0, MOTION_S)
+	what.set_meta("enter", t)
 
 
 ## Breaks a text into lines that fit. Letters never shrink to make room.

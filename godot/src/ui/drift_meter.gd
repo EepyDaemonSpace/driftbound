@@ -26,6 +26,8 @@ var drifting := false
 var edge := 0.0
 var edge_words := ""
 var solid := false
+## Off, everything appears and goes at once.
+var moves := true
 
 var _word := ""
 var _word_color := Look.CREAM
@@ -67,7 +69,7 @@ func _process(dt: float) -> void:
 	if points > 0.0:
 		_end_age = INF
 	var wanted := 1.0 if points > 0.0 or _end_age < END_S else 0.0
-	_shown = move_toward(_shown, wanted, dt * (8.0 if wanted else 4.0))
+	_shown = move_toward(_shown, wanted, dt * (8.0 if wanted else 4.0)) if moves else wanted
 	modulate.a = _shown
 	visible = _shown > 0.0
 	queue_redraw()
@@ -105,7 +107,7 @@ func _draw() -> void:
 	var chip := Look.width(right, Look.HEAD, 700, true) + 24.0
 	var x := 208.0 - (wide + 14.0 + chip) / 2.0
 	Look.words(self, left, Vector2(x, 127), Look.BIG, Look.CREAM, 700, 0.0, true)
-	var grown := 1.0 + 0.2 * _pop
+	var grown := 1.0 + 0.2 * _pop * float(moves)
 	draw_set_transform(Vector2(x + wide + 14.0 + chip / 2.0, 111), 0.0, Vector2.ONE * grown)
 	draw_style_box(Look.slant(Look.RED if _pop > 0.0 and _word_color == Look.RED_WORDS else Look.AMBER), Rect2(-chip / 2.0, -20, chip, 40))
 	Look.words(self, right, Vector2(0, 11), Look.HEAD, Look.DARK, 700, 0.5, true, false)
@@ -125,9 +127,9 @@ func _draw() -> void:
 			Look.words(self, lines[k], Vector2(at, 169.0 + 21.0 * k), Look.SMALL, Look.AMBER, 700, 0.0 if edge < 0.0 else 1.0)
 	if _word_age < WORD_S:
 		# What just changed drops out from under the plate.
-		var fade := clampf((WORD_S - _word_age) / 0.3, 0.0, 1.0)
+		var fade := clampf((WORD_S - _word_age) / 0.3, 0.0, 1.0) if moves else 1.0
 		var half := Look.width(_word, Look.TEXT, 700, true) / 2.0 + 16.0
-		var y := 172.0 - 10.0 * (1.0 - minf(1.0, _word_age * 8.0))
+		var y := 172.0 - 10.0 * (1.0 - minf(1.0, _word_age * 8.0)) * float(moves)
 		draw_style_box(Look.solid() if solid else Look.slant(Color(Look.INK, snappedf(0.85 * fade, 0.05))), Rect2(208.0 - half, y, half * 2.0, 38))
 		Look.words(self, _word, Vector2(208, y + 28.0), Look.TEXT, Color(_word_color, fade), 700, 0.5, true)
 

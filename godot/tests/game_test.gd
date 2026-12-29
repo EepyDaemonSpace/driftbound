@@ -805,6 +805,42 @@ func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
 	hud.apply()
 
 
+func test_menus_and_messages_slide_in_unless_motion_is_off() -> void:
+	var menu := _game.menu
+	var hud := _game.hud
+	var own: Dictionary = _game._data.settings
+	var at_rest := func(c: Control) -> bool: return c.offset_transform_position == Vector2.ZERO and c.modulate.a == 1.0
+	menu.open("main")
+	menu.open("garage")
+	var rows := menu._column.get_children()
+	assert_bool(at_rest.call(rows[0]) or at_rest.call(rows[-1]) or at_rest.call(menu._details)).is_false()
+	assert_str(_focused()).is_not_empty() # it can be used before it stands still
+	await get_tree().create_timer(Look.MOTION_S * 2.0).timeout
+	for c: Control in rows + [menu._details, menu._back_panel]:
+		assert_bool(at_rest.call(c)).is_true()
+	# Title and tabs stay put on the next tab, and a change on the page moves nothing.
+	menu._turn.call(1)
+	rows = menu._column.get_children()
+	assert_bool(at_rest.call(rows[0]) and at_rest.call(rows[1])).is_true()
+	assert_bool(at_rest.call(rows[-1])).is_false()
+	menu._redraw()
+	assert_bool(at_rest.call(menu._column.get_children()[-1])).is_true()
+	await _drive()
+	hud.show_volume(0.5)
+	assert_bool(at_rest.call(hud._volume.get_parent())).is_false()
+	hud._say(hud._volume, "")
+	own.motion = false
+	_game._apply_settings()
+	hud.show_volume(0.5)
+	assert_bool(at_rest.call(hud._volume.get_parent())).is_true()
+	menu.open("main") # over the drive, which shows the dark panel anew
+	for c: Control in menu._column.get_children() + [menu._back_panel, menu._details]:
+		assert_bool(at_rest.call(c)).is_true()
+	own.motion = true
+	_game._apply_settings()
+	menu._part = "setups"
+
+
 func test_every_screen_uses_the_five_sizes_of_letters() -> void:
 	const SIZES := [Look.SMALL, Look.TEXT, Look.HEAD, Look.BIG, Look.TITLE]
 	var check := func(where: Node, what: String) -> void:
