@@ -31,7 +31,8 @@
     {"id": "shake", "name": "Shake on impact", "min": 0, "max": 1, "step": 0.1, "default": 0.5, "unit": "%"}
   ],
   "display": [
-    {"id": "hud", "name": "Driving display", "options": [["full", "Full"], ["small", "Small"], ["off", "Off"]], "default": "full", "hint": "Small leaves out tips and news, and keeps the gauge, drift meter and event card. Off shows nothing but what you ask for with a key."},
+    {"id": "hud", "name": "Driving display", "options": [["full", "Full"], ["small", "Small"], ["off", "Off"]], "default": "full", "hint": "Small leaves out the map, tips and news, and keeps the gauge, drift meter and event card. Off shows nothing but what you ask for with a key."},
+    {"id": "mini_map", "name": "Small map", "default": true, "hint": "The roads around the car, top right. Shows only with the full display."},
     {"id": "hud_scale", "name": "Size", "min": 0.75, "max": 1.5, "step": 0.05, "default": 1, "unit": "%"},
     {"id": "high_contrast", "name": "High contrast", "default": false, "hint": "Solid black panels with outlines."},
     {"id": "motion", "name": "Motion", "default": true, "hint": "Menus and messages slide in. Off, they appear at once."}

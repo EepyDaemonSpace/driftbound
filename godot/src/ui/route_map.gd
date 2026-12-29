@@ -30,12 +30,7 @@ func _draw() -> void:
 		box = box.expand(p)
 	var zoom := minf((size.x - 2.0 * ROOM) / box.size.x, (size.y - 2.0 * ROOM) / box.size.y)
 	var put := Transform2D(0.0, Vector2.ONE * zoom, 0.0, size / 2.0 - box.get_center() * zoom)
-	# Every few pixels is enough; closer points make the thick line ragged.
-	var drawn := PackedVector2Array([put * line[0]])
-	for p in line:
-		if drawn[-1].distance_to(put * p) > 4.0:
-			drawn.append(put * p)
-	drawn.append(put * line[-1])
+	var drawn := Look.spaced(put * line)
 	draw_polyline(drawn, Color(Look.DARK, 0.9), 13.0, true)
 	if _share < 0.0:
 		draw_polyline(drawn, Look.CREAM, 7.0, true)

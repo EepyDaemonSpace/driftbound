@@ -818,6 +818,7 @@ func test_the_display_level_decides_what_shows() -> void:
 		var note := "at " + level
 		assert_bool(shows.call(hud._dash)).override_failure_message("gauge " + note).is_equal(some)
 		assert_bool(shows.call(hud._card)).override_failure_message("card " + note).is_equal(some)
+		assert_bool(shows.call(hud._map)).override_failure_message("map " + note).is_equal(full)
 		assert_bool(shows.call(hud._lesson)).override_failure_message("tip " + note).is_equal(full)
 		assert_bool(shows.call(hud._found)).override_failure_message("news " + note).is_equal(full)
 		assert_bool(shows.call(hud._help)).override_failure_message("keys " + note).is_equal(full)
@@ -834,7 +835,32 @@ func test_the_display_level_decides_what_shows() -> void:
 		hud._news.clear()
 		hud._found_until = 0.0
 	own.hud = "full"
+	own.mini_map = false
 	_game._apply_settings()
+	assert_bool(hud._map.visible).is_false()
+	own.mini_map = true
+	_game._apply_settings()
+	_game.drive.chosen = null
+
+
+func test_the_small_map_turns_with_the_car_and_points_to_the_event() -> void:
+	await _drive()
+	var map := _game.hud._map
+	var middle := map.size / 2.0
+	for c in _game.drive.challenges:
+		if c.route.line.is_empty():
+			continue
+		_game.drive.start_challenge(c)
+		await _steps(2)
+		assert_object(map.event).is_same(c)
+		# The gate lies straight ahead, as far away as the run-up is long.
+		var gate := map.place(Vector2(c.route.start.x, c.route.start.z)) - middle
+		assert_float(gate.length()).is_equal_approx(c.route.run_up_m() * MiniMap.PX_PER_M, 1.5)
+		assert_float(absf(gate.angle_to(Vector2.UP))).override_failure_message("%s at %s" % [c.name, gate]).is_less(0.35)
+	_game.drive.start_at({ x = 0.0, z = -45.0, heading_deg = -90.0 }) # facing east
+	await _steps(2)
+	assert_vector(map.place(Vector2(100.0, -45.0)) - middle).is_equal_approx(Vector2(0.0, -100.0 * MiniMap.PX_PER_M), Vector2(2, 2))
+	assert_vector(map.place(Vector2(0.0, 55.0)) - middle).is_equal_approx(Vector2(100.0 * MiniMap.PX_PER_M, 0.0), Vector2(2, 2))
 	_game.drive.chosen = null
 
 
@@ -898,7 +924,7 @@ func test_the_driving_display_never_overlaps_or_leaves_the_screen() -> void:
 				for i in 3: # words that wrap need a moment to find their height
 					hud._place(room)
 					await get_tree().process_frame
-				var boxes: Array[Control] = [hud._card, hud._meter, hud._dash, hud._help, hud._found.get_parent(), hud._lesson.get_parent()]
+				var boxes: Array[Control] = [hud._card, hud._map, hud._meter, hud._dash, hud._help, hud._found.get_parent(), hud._lesson.get_parent()]
 				for i in boxes.size():
 					var box := Rect2(boxes[i].position, boxes[i].size)
 					assert_bool(Rect2(Vector2.ZERO, room).encloses(box)).override_failure_message("%s off %s: %s" % [i, room, box]).is_true()

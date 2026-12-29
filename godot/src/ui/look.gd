@@ -87,6 +87,17 @@ static func words(on: CanvasItem, text: String, at: Vector2, letters: int, color
 	on.draw_string(f, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, color)
 
 
+## The line's points at least 4 pixels apart, both ends kept. Closer ones make a thick line ragged.
+static func spaced(line: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array([line[0]])
+	for p in line:
+		if out[-1].distance_to(p) > 4.0:
+			out.append(p)
+	if out.size() > 1:
+		out[-1] = line[-1]
+	return out
+
+
 static func width(text: String, letters: int, weight := 400, lean := false) -> float:
 	return (leaning(weight) if lean else font(weight)).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 

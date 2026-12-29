@@ -23,6 +23,7 @@ var _gauges := Control.new()
 var _dash := Dash.new()
 var _meter := DriftMeter.new()
 var _card := EventCard.new()
+var _map: MiniMap
 var _lesson := _box(Look.TEXT)
 ## The one place for messages: what is urgent, else the news in turn.
 var _found := _box(Look.HEAD, 700)
@@ -55,6 +56,8 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 	_dash.unit = _text.speed_unit
 	_meter.ideal = Vector2(_scoring.angle_ideal_low_deg, _scoring.angle_ideal_high_deg)
 	_meter.edge_words = "%s +%d%%" % [_text.edge, roundi((_scoring.edge_bonus - 1.0) * 100.0)]
+	_map = MiniMap.new(drive)
+	add_child(_map)
 	add_child(_gauges)
 	for part: Control in [_dash, _meter, _card]:
 		_gauges.add_child(part)
@@ -84,6 +87,7 @@ func _init(drive: Drive, input: PlayerInput, own: Dictionary) -> void:
 func apply() -> void:
 	scale = Vector2.ONE * _own.hud_scale
 	_gauges.visible = _own.hud != "off"
+	_map.visible = _own.hud == "full" and _own.mini_map
 	var solid: bool = _own.high_contrast
 	for box in _boxes:
 		box.add_theme_stylebox_override("panel", Look.solid() if solid else Look.slant(Look.INK))
@@ -92,6 +96,7 @@ func apply() -> void:
 	_dash.solid = solid
 	_meter.solid = solid
 	_card.solid = solid
+	_map.solid = solid
 	_meter.moves = _own.motion
 	for old in _help.get_children():
 		old.free()
@@ -230,6 +235,7 @@ func _tell(dt: float) -> void:
 ## The challenge's card: its medals near the start, progress and score during a run, then the result.
 func _update_card() -> void:
 	var c := _drive.zone()
+	_map.event = c
 	if c == null:
 		_card.visible = false
 		return
@@ -303,8 +309,9 @@ func _place(room: Vector2) -> void:
 	_dash.position = Vector2(right, room.y) - Vector2(Dash.SIZE, Dash.SIZE + 20.0)
 	_meter.position = Vector2(middle - DriftMeter.SIZE.x / 2.0, 14.0)
 	_card.position = Vector2(left, 28.0)
+	_map.position = Vector2(right - MiniMap.SIZE, 28.0)
 	_fit(_found)
-	_found.get_parent().position = Vector2(middle - _found.get_parent().size.x / 2.0, maxf(236.0, room.y * 0.3))
+	_found.get_parent().position = Vector2(middle - _found.get_parent().size.x / 2.0, maxf(44.0 + MiniMap.SIZE, room.y * 0.3))
 	_help.size = Vector2.ZERO
 	_help.position = Vector2(left, room.y - _help.size.y - 28.0)
 	# A tip wraps earlier rather than reach the key list or the gauge.
@@ -313,7 +320,7 @@ func _place(room: Vector2) -> void:
 	_fit(_lesson)
 	_lesson.get_parent().position = Vector2(middle - _lesson.get_parent().size.x / 2.0, room.y - _lesson.get_parent().size.y - 14.0)
 	_fit(_volume)
-	_volume.get_parent().position = Vector2(right - _volume.get_parent().size.x, 28.0)
+	_volume.get_parent().position = Vector2(right - _volume.get_parent().size.x, 44.0 + MiniMap.SIZE if _map.visible else 28.0)
 	(_telemetry.get_parent() as Control).position = Vector2(left, 230.0)
 
 
