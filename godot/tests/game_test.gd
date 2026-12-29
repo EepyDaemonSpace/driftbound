@@ -199,6 +199,23 @@ func _finish(c: Challenge, how: Challenge.End, score: float, parts := {}) -> voi
 	await _steps(2)
 
 
+func test_the_event_asked_for_stays_the_one_at_hand_on_its_run_up() -> void:
+	await _drive()
+	var found: Array = _game._data.found.duplicate()
+	for c in _game.drive.challenges:
+		_game.drive.start_challenge(c)
+		await _steps(2)
+		assert_str(_game.drive.zone().name).is_equal(c.name)
+	# Elsewhere the nearest one counts again.
+	_game.drive.start_at(_game.world.course.data.spawn)
+	assert_str(_game.drive.zone().name).is_equal("Valley Lap")
+	_game.drive.chosen = null
+	_game._data.found = found
+	_game._data.fresh.clear()
+	_game._earned = Rewards.earned(_game._progress())
+	_game.hud._news.clear()
+
+
 func test_a_finished_event_opens_its_card_and_leads_on() -> void:
 	await _drive()
 	var found: Array = _game._data.found.duplicate()

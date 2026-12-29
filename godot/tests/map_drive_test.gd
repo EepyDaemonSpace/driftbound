@@ -27,6 +27,8 @@ func before() -> void:
 	jobs["lessons"] = _lessons
 	jobs["edge"] = _edge
 	jobs["cone"] = _cone
+	jobs["gates"] = _gates.bind(false)
+	jobs["gates of a lap"] = _gates.bind(true)
 	jobs["scrape"] = _rail.bind(10.0)
 	jobs["crash"] = _rail.bind(40.0)
 	var results: Array = await TestDrive.together(get_tree(), jobs.values())
@@ -144,6 +146,33 @@ func _edge() -> Array:
 	return out
 
 
+## The events under way, in turn, on the way from the garage past the gates of Valley Lap and Valley East.
+func _gates(ask: bool) -> Array:
+	var road: Road
+	for r in _course.roads:
+		if r.name == "valley_loop":
+			road = r
+	var from := road.nearest_point(18.0, -45.0)
+	var line := PackedVector3Array()
+	for i in 80:
+		line.append(road.line[road.step(from, i)])
+	var t := _car(line[0].x, line[0].z, road.heading(from))
+	if ask:
+		for c in t.drive.challenges:
+			if c.name == "Valley Lap":
+				t.drive.start_challenge(c)
+	var out := []
+	var state := { next = 0 }
+	var driver := t.along(line, state)
+	while state.next < line.size() and t.time < 60.0:
+		await t.go(1.0 / 60.0, driver)
+		for c in t.drive.challenges:
+			if c.running and (out.is_empty() or out[-1] != c.name):
+				out.append(c.name)
+	out.append(t.drive.challenges.filter(func(c: Challenge) -> bool: return c.running).size())
+	return out
+
+
 ## The hardest a yard cone hits a car at 25 m/s.
 func _cone() -> Dictionary:
 	var at: Array = _course.data.cones[2]
@@ -208,6 +237,11 @@ func test_scraping_a_guardrail_is_a_light_knock_and_crashing_into_it_loses_the_c
 	assert_bool(_got["crash"].lost).is_true()
 
 
+func test_a_run_only_driven_into_gives_way_to_the_next_gate_and_one_asked_for_does_not() -> void:
+	assert_array(_got["gates"]).is_equal(["Valley Lap", "Valley East", 1])
+	assert_array(_got["gates of a lap"]).is_equal(["Valley Lap", 1])
+
+
 func test_a_cone_is_not_a_knock() -> void:
 	assert_float(_got["cone"].hit).is_between(1.0, JSON.parse_string(FileAccess.get_file_as_string(Drive.DATA)).scoring.knock_force_n)
 
@@ -227,7 +261,7 @@ func test_every_challenge_starts_with_one_key_and_finishes_on_grip_alone() -> vo
 			assert_float(got.hit).override_failure_message(name).is_less(HARD_HIT)
 			if got.kind != "time":
 				assert_str(got.result.tier).override_failure_message(name).is_empty()
-			assert_array(got.again).is_equal([true, false, true, 0.0])
+			assert_array(got.again).override_failure_message("%s again: %s" % [name, got.again]).is_equal([true, false, true, 0.0])
 
 
 func test_flat_out_across_country_stays_on_the_ground_and_on_the_map() -> void:

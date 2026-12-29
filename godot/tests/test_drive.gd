@@ -154,4 +154,4 @@ func along(line: PackedVector3Array, state: Dictionary, most := 14.0, gentle := 
 		var to := line[mini(state.next, line.size() - 1)]
 		var error := angle_difference(drive.heading(), atan2(at.x - to.x, at.z - to.z))
 		var goal := maxf(6.0, most - absf(error) * gentle)
-		return { steer = clampf(-error * 2.2, -1.0, 1.0), throttle = 0.38 if car.forward_speed < goal else 0.0, brake = 0.4 if car.forward_speed > goal + 2.0 else 0.0 }
+		return { steer = clampf(-error * 2.2, -1.0, 1.0), throttle = clampf(0.38 + car.forward.y * 4.0, 0.38, 1.0) if car.forward_speed < goal else 0.0, brake = 0.4 if car.forward_speed > goal + 2.0 else 0.0 }

@@ -21,6 +21,11 @@ var run_up := Vector3.ZERO
 var clips := PackedVector2Array()
 
 
+## How far before the start a new try begins, m.
+func run_up_m() -> float:
+	return Vector2(run_up.x - start.x, run_up.z - start.z).length()
+
+
 ## How many corners it has: each turns at least 20 degrees one way, nowhere wider than a radius of 90 m.
 func corners() -> int:
 	var count := 0

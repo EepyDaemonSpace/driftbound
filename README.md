@@ -13,7 +13,7 @@ practise, explore, tune the car, or chase medals.
   helps you catch it, and can be switched off.
 - **An open map** with a practice yard, a valley loop, a touge climb, a cedar
   forest, a small town and a mountain ridge, and nine places to discover.
-- **Eight challenges** with bronze, silver, gold and elite medals: drift score,
+- **Ten challenges** with bronze, silver, gold and elite medals: drift score,
   linked drifts, longest slide, clipping points and time trials.
 - **A garage** with 22 tuning settings, four ready-made setups, 20 slots for
   your own, and paint and wheel colors, some of them unlocked by playing.

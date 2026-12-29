@@ -141,6 +141,47 @@ func test_challenges_have_rising_marks_their_own_names_and_reachable_points() ->
 	assert_int(names.size()).is_equal(_course.routes.size()) # records are kept by name
 
 
+func test_gates_face_the_way_an_event_runs_in_both_directions_of_a_road() -> void:
+	for i in _course.routes.size():
+		var r := _course.routes[i]
+		var note: String = _course.data.challenges[i].name
+		if r.length == 0.0:
+			continue
+		var ahead := Vector3(-sin(r.start.y), 0.0, -cos(r.start.y))
+		assert_float(ahead.dot((r.line[4] - r.line[0]).normalized())).override_failure_message(note).is_greater(0.8)
+		# The run-up lies before the gate and faces it.
+		assert_float(Vector2(r.start.x - r.run_up.x, r.start.z - r.run_up.z).dot(Vector2(ahead.x, ahead.z))).override_failure_message(note).is_greater(20.0)
+		assert_float(cos(r.run_up.y - r.start.y)).override_failure_message(note).is_greater(0.8)
+
+
+func test_two_events_on_one_road_can_both_be_started_by_driving_through_their_gates() -> void:
+	# A run under way hides the other gates, so the first gate a driver meets has to be the right one.
+	for i in _course.routes.size():
+		for k in i:
+			var a := _course.routes[i]
+			var b := _course.routes[k]
+			if a.length == 0.0 or b.length == 0.0 or _course.data.challenges[i].road != _course.data.challenges[k].road or _course.data.challenges[i].road == "valley_loop":
+				continue
+			for pair: Array in [[a, b], [b, a]]:
+				var along := INF
+				for p: Vector3 in pair[0].line:
+					along = minf(along, Vector2(p.x - pair[1].start.x, p.z - pair[1].start.z).length())
+				var same_way := cos(pair[0].start.y - pair[1].start.y) > 0.0
+				assert_bool(along < 2.0 and same_way).override_failure_message("%s lies on the way of %s" % [_course.data.challenges[i].name, _course.data.challenges[k].name]).is_false()
+
+
+func test_touge_drift_runs_through_both_hairpins() -> void:
+	for i in _course.routes.size():
+		if _course.data.challenges[i].name == "Touge Drift":
+			for hairpin: Vector2 in [Vector2(95, -160), Vector2(247, -116)]:
+				var near := INF
+				for p in _course.routes[i].line:
+					near = minf(near, Vector2(p.x, p.z).distance_to(hairpin))
+				assert_float(near).is_less(3.0)
+			return
+	fail("no Touge Drift")
+
+
 func test_corners_are_counted_as_the_design_counts_them() -> void:
 	var want := { valley_loop = 12, forest_sweep = 6, touge = 4, ridge_run = 6, ridge_descent = 6, service_road = 1 }
 	for road in _course.roads:
