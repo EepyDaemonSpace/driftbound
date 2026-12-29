@@ -2,7 +2,7 @@
 
 This guide covers converting an **existing project's config files** to
 `project.yaml`. It is distinct from the template-diff instructions in
-[UPGRADING.md](../UPGRADING.md) — that file tells you which *skill and agent
+[UPGRADING.md](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/main/UPGRADING.md) — that file tells you which *skill and agent
 files* changed between releases and whether they're safe to overwrite. This
 guide covers your *project's own data*: the values you configured in
 `production/stage.txt`, `production/review-mode.txt`, and
@@ -131,5 +131,5 @@ remove or back up the other, then re-run `--dry-run`.
    run `--finalize` — there's no rush.
 
 For the new settings that didn't exist in v1.0 (`modes.rigor` above all),
-see the [Configuration section of the README](../README.md#configuration)
+see the [Configuration section of the README](https://github.com/Donchitos/Claude-Code-Game-Studios/blob/main/README.md#configuration)
 and the full spec in `.claude/docs/effects-map.md`.

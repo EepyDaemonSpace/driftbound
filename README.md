@@ -22,7 +22,7 @@ practise, explore, tune the car, or chase medals.
 - **Low, Medium and High graphics.** High adds bounced light, reflections,
   longer shadows and denser smoke.
 
-![The car's garage, with its sign and tool wall](docs/images/garage.jpg)
+![The main menu, with the car parked in its garage](docs/images/garage.jpg)
 
 ## Play it
 
@@ -45,9 +45,9 @@ set the game to **High performance**. Speed on an RTX 3050 Ti laptop at
 
 | Quality | Frames a second | Video memory |
 |---|---|---|
-| High | 71 to 82 | 1.0 GB |
-| Medium | 93 to 110 | 0.5 GB |
-| Low | 150 to 168 | 0.4 GB |
+| High | 62 to 79 | 1.1 GB |
+| Medium | 82 to 105 | 0.6 GB |
+| Low | 109 to 129 | 0.4 GB |
 
 ## Controls
 

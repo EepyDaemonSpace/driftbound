@@ -1,27 +1,22 @@
 ## Summary
 
-Brief description of what this PR does.
-
-## Type of Change
-
-- [ ] New agent
-- [ ] New skill
-- [ ] New hook or rule
-- [ ] Bug fix
-- [ ] Documentation improvement
-- [ ] Other:
+What this changes for the player, and why.
 
 ## Changes
 
 -
--
--
 
-## Checklist
+## Testing
 
-- [ ] I've tested this in a Claude Code session
-- [ ] New agents include the Collaboration Protocol section
-- [ ] New skills use the subdirectory format (`.claude/skills/<name>/SKILL.md`)
-- [ ] Reference docs are updated (agent-roster, skills-reference, hooks-reference, rules-reference)
-- [ ] Hooks use `grep -E` (POSIX) and fail gracefully without jq/python
-- [ ] No hardcoded paths or platform-specific assumptions
+- [ ] All gdUnit4 tests pass (command in the README)
+- [ ] I ran the game and looked at what changed
+- [ ] Before and after pictures, if it looks different
+- [ ] Frame rate before and after, if it draws or simulates more
+
+## Assets
+
+- [ ] New assets and their licenses are in `assets/provenance.yaml`, or there are none
+
+## Not checked
+
+-

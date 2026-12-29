@@ -1,40 +1,17 @@
 ---
-name: Feature Request
-about: Suggest a new agent, skill, hook, or improvement
-title: "[Feature] "
+name: Idea
+about: Suggest something for the game
+title: "[Idea] "
 labels: enhancement
 assignees: ''
 ---
 
-## Summary
+## The idea
 
-A brief description of what you'd like added or changed.
+## What it would make better
 
-## Type
+What you were doing in the game when you missed it.
 
-- [ ] New agent
-- [ ] New skill (slash command)
-- [ ] New hook
-- [ ] New rule
-- [ ] New template
-- [ ] Improvement to existing component
-- [ ] Other:
+## Other ways to do it
 
-## Problem / Motivation
-
-What problem does this solve? What workflow does it improve?
-
-## Proposed Solution
-
-How do you think this should work? Include details like:
-- For agents: what domain, what tier, what tools
-- For skills: what the workflow looks like, what it outputs
-- For hooks: what event triggers it, what it validates
-
-## Alternatives Considered
-
-Any other approaches you've thought about.
-
-## Additional Context
-
-Examples, references, or screenshots that help explain the request.
+## Pictures or examples

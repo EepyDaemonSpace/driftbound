@@ -1,49 +1,32 @@
 ---
-name: Bug Report
-about: Something isn't working as expected
+name: Bug report
+about: Something in the game is broken or looks wrong
 title: "[Bug] "
 labels: bug
 assignees: ''
 ---
 
-## Description
+## What happened
 
-A clear description of what the bug is.
+## What you expected
 
-## Steps to Reproduce
+## How to make it happen again
 
-1. Open Claude Code in a project using this template
-2. Run `/<skill>` or trigger `<agent>`
-3. ...
-4. See error
+1.
+2.
 
-## Expected Behavior
+## Where in the game
 
-What you expected to happen.
+Place on the map, challenge or menu, and your tuning setup if you changed it.
 
-## Actual Behavior
+## Your computer
 
-What actually happened. Include any error messages or unexpected output.
+- **Windows version**:
+- **Graphics card**:
+- **Quality and resolution** (Settings, Graphics):
+- **Keyboard or gamepad** (which one):
+- **Commit or version**:
 
-## Environment
+## Pictures or error text
 
-- **OS**: (e.g., Windows 10, macOS 14, Ubuntu 24.04)
-- **Shell**: (e.g., Git Bash, zsh, bash)
-- **Claude Code version**: (run `claude --version`)
-- **Node.js version**: (run `node --version`)
-- **jq installed?**: Yes / No
-- **Python installed?**: Yes / No
-
-## Affected Component
-
-- [ ] Agent (which one?):
-- [ ] Skill (which one?):
-- [ ] Hook (which one?):
-- [ ] Rule (which one?):
-- [ ] Template
-- [ ] Documentation
-- [ ] Other:
-
-## Additional Context
-
-Any other context — screenshots, terminal output, or the session log if relevant.
+A screenshot or video, and any red lines from Godot's Output panel.
