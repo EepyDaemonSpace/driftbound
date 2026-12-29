@@ -10,6 +10,8 @@ signal resume_asked
 signal challenge_asked(challenge: Challenge)
 ## The car should stand in the garage behind the menu.
 signal show_asked
+## The car on show should turn, as in ChaseCamera.turn().
+signal turn_asked(stick: float, dt: float, drag: float)
 signal exit_asked
 signal settings_changed
 signal setup_changed
@@ -237,6 +239,21 @@ func _input(event: InputEvent) -> void:
 			_tell.call()
 
 
+## A drag beside the rows turns the car on show, and so does the right stick.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		turn_asked.emit(0.0, 0.0, event.relative.x)
+
+
+func _process(dt: float) -> void:
+	if not visible:
+		return
+	for pad in Input.get_connected_joypads():
+		var push := PlayerInput.shape_stick(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), _save.settings.dead_zone, 1.0)
+		if push:
+			turn_asked.emit(push, dt, 0.0)
+
+
 func _focused() -> String:
 	var held := get_viewport().gui_get_focus_owner()
 	return held.get_meta("id", "") if held else ""
@@ -320,6 +337,18 @@ func _draw_foot() -> void:
 		_undo_foot.add_child(cap)
 		_undo_foot.add_child(Look.label(_t.undo, 26))
 		_foot.add_child(_undo_foot)
+	if screen == "garage" and not _asked:
+		var plate := PanelContainer.new() # it lies over the picture, not over the dark panel
+		plate.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+		plate.mouse_filter = MOUSE_FILTER_IGNORE
+		plate.add_theme_stylebox_override("panel", Look.slant(BACK))
+		var line := HBoxContainer.new()
+		var cap := Look.cap(_t.right_stick if _pad else _t.drag)
+		cap.size_flags_vertical = SIZE_SHRINK_CENTER
+		line.add_child(cap)
+		line.add_child(Look.label(_t.turn, 26))
+		plate.add_child(line)
+		_foot.add_child(plate)
 
 
 func _draw_main() -> void:

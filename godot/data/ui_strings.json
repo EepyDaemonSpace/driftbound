@@ -62,7 +62,7 @@
     "transmission": "Automatic or manual", "assist": "Steering assist", "telemetry": "Telemetry", "forces": "Tire forces", "mute": "Mute", "volume_down": "Volume down", "volume_up": "Volume up", "help": "List of keys"
   },
   "menu": {
-    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "restart": "Restart event", "all_keys": "Keys", "left_stick": "Left stick", "places": "Places", "challenges": "Events", "garage": "Garage", "settings": "Settings", "quit": "Main menu", "exit": "Exit game", "back": "Back", "choose": "Choose", "start": "Start", "next_tab": "Tab", "undo": "Undo",
+    "title": "Driftbound", "drive": "Drive", "resume": "Resume", "restart": "Restart event", "all_keys": "Keys", "left_stick": "Left stick", "places": "Places", "challenges": "Events", "garage": "Garage", "settings": "Settings", "quit": "Main menu", "exit": "Exit game", "back": "Back", "choose": "Choose", "start": "Start", "next_tab": "Tab", "undo": "Undo", "turn": "Turn car", "drag": "Drag", "right_stick": "Right stick",
     "paused": "Paused",
     "sections": { "graphics": "Graphics", "sound": "Sound", "driving": "Driving", "camera": "Camera", "display": "Display", "controls": "Controls", "credits": "Credits" },
     "on": "On", "off": "Off",

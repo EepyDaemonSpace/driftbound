@@ -1,7 +1,7 @@
 class_name ChaseCamera
 extends Camera3D
 ## The driving views (GDD 8.4): two that lean toward the direction of travel, so a drift shows the car's side, and
-## three fixed to the car. In the garage it swings slowly about the car instead.
+## three fixed to the car. In the garage it swings slowly about the car instead, until the player turns it.
 
 const VIEWS := ["chase", "close", "cockpit", "hood", "bumper"]
 const SHOW_FOV := 50.0
@@ -11,7 +11,10 @@ var course: Course
 ## The player's settings: camera, fov, camera_distance, camera_height, camera_speed and shake.
 var own: Dictionary
 ## True while the car stands on show in the garage.
-var showcase := false
+var showcase := false:
+	set(on):
+		showcase = on
+		_turned = false
 
 var _cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/driving_settings.json")).camera
 var _yaw := 0.0
@@ -20,6 +23,9 @@ var _jolt := 0.0
 ## How much of the way back to its place the walls leave free, 0 to 1.
 var _near := 1.0
 var _clock := 0.0
+## Where the view on show stands, radians from the front of the car, and whether the player has put it there.
+var _around := 0.0
+var _turned := false
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -45,6 +51,13 @@ func snap() -> void:
 	_jolt = 0.0
 	fov = own.fov
 	keep_aspect = KEEP_HEIGHT
+
+
+## Turns the car on show, which then stops swinging by itself: `stick` is -1 to 1 over `dt` seconds, `drag` is in pixels.
+func turn(stick: float, dt: float, drag := 0.0) -> void:
+	if showcase:
+		_turned = true
+		_around = wrapf(_around - deg_to_rad(stick * _cfg.showcase.stick_deg_per_s * dt + drag * _cfg.showcase.drag_deg_per_px), -PI, PI)
 
 
 ## Shakes the view after a knock of `force` newtons.
@@ -104,7 +117,9 @@ func _rise(at: Vector3, distance: float) -> float:
 ## Swings slowly about the front of a car on show, which stands to the right of the menu.
 func _swing(at: Transform3D) -> void:
 	var s: Dictionary = _cfg.showcase
-	var around := atan2(at.basis.z.x, at.basis.z.z) + PI + deg_to_rad(s.swing_deg) * sin(_clock / s.period_s * TAU + 0.7)
+	if not _turned:
+		_around = deg_to_rad(s.swing_deg) * sin(_clock / s.period_s * TAU + 0.7)
+	var around := atan2(at.basis.z.x, at.basis.z.z) + PI + _around
 	var back := Vector3(sin(around), 0.0, cos(around))
 	var aside := Vector3(-back.z, 0.0, back.x)
 	look_at_from_position(at.origin + back * s.distance_m + Vector3.UP * (s.height_m - 0.46), at.origin + aside * s.aside_m + Vector3.UP * s.look_up_m)

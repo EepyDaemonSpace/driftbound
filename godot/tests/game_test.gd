@@ -364,7 +364,39 @@ func test_a_changed_tuning_row_is_marked_and_set_back_alone() -> void:
 	menu.open("main")
 
 
-## The whole car stands beside the menu wherever the slow swing of the camera has come to.
+func test_a_drag_turns_the_car_on_show_and_the_next_visit_swings_again() -> void:
+	var menu := _game.menu
+	var camera := _game.camera
+	_game.resume()
+	menu.open("garage")
+	_game._show_car()
+	await _steps(3)
+	var from := camera._around
+	var drag := func(at: Vector2) -> void:
+		for down: Variant in [true, null, false]:
+			var e: InputEventMouse = InputEventMouseMotion.new() if down == null else InputEventMouseButton.new()
+			if down == null:
+				(e as InputEventMouseMotion).relative = Vector2(200, 0)
+				e.button_mask = MOUSE_BUTTON_MASK_LEFT
+			else:
+				(e as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
+				(e as InputEventMouseButton).pressed = down
+			e.position = at + (Vector2.ZERO if down == true else Vector2(200, 0))
+			menu.get_viewport().push_input(e, true)
+	drag.call(Vector2(1300, 700))
+	assert_float(angle_difference(from, camera._around)).is_equal_approx(-deg_to_rad(200 * camera._cfg.showcase.drag_deg_per_px), 0.05)
+	var to := camera._around
+	await _steps(20)
+	assert_float(camera._around).is_equal(to)
+	camera.turn(1.0, 0.5)
+	assert_float(angle_difference(to, camera._around)).is_equal_approx(-deg_to_rad(0.5 * camera._cfg.showcase.stick_deg_per_s), 0.001)
+	_game.resume()
+	camera.turn(1.0, 0.5)
+	assert_bool(camera._turned).is_false()
+	menu.open("main")
+
+
+## The whole car stands beside the menu from every side it can be turned to.
 func test_the_car_on_show_is_never_covered_or_cut_off() -> void:
 	var menu := _game.menu
 	var camera := _game.camera
@@ -373,8 +405,9 @@ func test_the_car_on_show_is_never_covered_or_cut_off() -> void:
 	var room := camera.get_viewport().get_visible_rect().size
 	var low := INF
 	var high := -INF
-	for part in 40:
-		camera._clock = part
+	for part in 48:
+		camera.turn(0.0, 0.0)
+		camera._around = part / 48.0 * TAU
 		camera._process(0.0)
 		for x: float in [-0.95, 0.95]:
 			for z: float in [-2.3, 2.3]:
@@ -383,6 +416,7 @@ func test_the_car_on_show_is_never_covered_or_cut_off() -> void:
 				high = maxf(high, at)
 	assert_float(low).is_greater(menu._side() + Menu.WIDTH + 24.0 + 1080.0 * Look.LEAN * 0.3)
 	assert_float(high).is_less(room.x)
+	camera.showcase = true
 	menu.open("main")
 
 

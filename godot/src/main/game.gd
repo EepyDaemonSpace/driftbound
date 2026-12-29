@@ -90,6 +90,7 @@ func _build() -> void:
 		drive.start_challenge(c)
 		_go())
 	menu.show_asked.connect(_show_car)
+	menu.turn_asked.connect(camera.turn)
 	menu.exit_asked.connect(_quit)
 	menu.settings_changed.connect(_apply_settings)
 	menu.setup_changed.connect(_apply_setup)
